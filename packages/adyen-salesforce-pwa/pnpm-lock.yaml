@@ -5,7 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  serialize-javascript: '>=7.0.5'
+  serialize-javascript: '>=7.1.3'
   ws: '>=8.21.0 <9'
   tar-fs: '>=2.1.4'
   postcss: '>=8.5.23 <9'
@@ -13,7 +13,7 @@ overrides:
   proxy-addr: '>=2.0.8 <3'
   cookie: '>=0.7.0'
   tmp: '>=0.2.6 <0.3'
-  fast-xml-parser: '>=5.10.1 <6'
+  fast-xml-parser: '>=5.12.0 <6'
   form-data: '>=4.0.6 <5'
   http-proxy-middleware: ^3.0.7
   '@salesforce/pwa-kit-dev': 3.18.0
@@ -22,7 +22,7 @@ overrides:
   js-cookie: '>=3.0.6 <4'
   minimatch@3: 3.1.5
   micromatch: '>=4.0.8 <5'
-  qs: '>=6.16.0 <7'
+  qs: '>=6.16.1 <7'
   morgan: '>=1.12.1 <2'
   webpack-dev-middleware: '>=7.4.6 <8'
   braces: '>=3.0.3 <4'
@@ -34,8 +34,8 @@ overrides:
   brace-expansion@1: '>=1.1.21 <2'
   brace-expansion@2: '>=2.1.7 <3'
   browserslist: '>=4.28.7 <5'
-  decode-uri-component: '>=0.5.0 <1'
-  fast-uri: 3.1.7
+  decode-uri-component: '>=0.5.1 <1'
+  fast-uri: 3.1.9
   fflate: '>=0.8.3 <1'
   nanoid@3: '>=3.3.18 <4'
   postcss-selector-parser: '>=7.1.3 <8'
@@ -47,6 +47,10 @@ overrides:
   '@opentelemetry/context-async-hooks': ^2.8.0
   '@opentelemetry/propagator-jaeger': ^2.8.0
   on-headers: '>=1.1.0'
+  body-parser: '>=1.20.9 <2'
+  follow-redirects: '>=1.16.2 <2'
+  source-map-js: '>=1.2.2 <2'
+  minimatch@>=7.0.0 <11.0.1: '>=11.0.1 <12'
 
 patchedDependencies:
   braces@3.0.3:
@@ -55,9 +59,6 @@ patchedDependencies:
   extract-zip@2.0.1:
     hash: 3a93f2869fa728cb357cfa9c3be5fafa6b64111cbf1548050769cb3458a7f018
     path: patches/extract-zip@2.0.1.patch
-  fast-uri@3.1.7:
-    hash: 6e328e0c334275911affb990a9470e60540095c469b1382a68a6b226cc6c45c3
-    path: patches/fast-uri@3.1.7.patch
 
 importers:
 
@@ -74,16 +75,16 @@ importers:
         version: 5.2.0(@tanstack/react-query@4.44.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react-helmet@6.1.0(react@18.3.1))(react@18.3.1)
       '@salesforce/pwa-kit-runtime':
         specifier: 3.18.0
-        version: 3.18.0(@babel/core@7.29.7)(@types/body-parser@1.19.6)(@types/cors@2.8.19)(body-parser@1.20.5)(http-errors@2.0.1)
+        version: 3.18.0(@babel/core@7.29.7)(@types/body-parser@1.19.6)(@types/cors@2.8.19)(body-parser@1.20.9)(http-errors@2.0.1)
       '@salesforce/retail-react-app':
         specifier: ^9.0.0
-        version: 9.1.1(@babel/core@7.29.7)(@types/body-parser@1.19.6)(@types/cors@2.8.19)(@types/node@26.0.0)(@types/react@18.3.28)(babel-plugin-macros@3.1.0)(body-parser@1.20.5)(http-errors@2.0.1)(node-notifier@9.0.1)(postcss@8.5.32)(type-fest@4.41.0)(typescript@5.8.2)(webpack@5.106.2)
+        version: 9.1.1(@babel/core@7.29.7)(@types/body-parser@1.19.6)(@types/cors@2.8.19)(@types/node@26.0.0)(@types/react@18.3.28)(babel-plugin-macros@3.1.0)(body-parser@1.20.9)(http-errors@2.0.1)(node-notifier@9.0.1)(postcss@8.5.32)(type-fest@4.41.0)(typescript@5.8.2)(webpack@5.106.2)
       '@tanstack/react-query':
         specifier: ^4.0.0
         version: 4.44.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       body-parser:
-        specifier: ^1.20.3
-        version: 1.20.5
+        specifier: '>=1.20.9 <2'
+        version: 1.20.9
       commerce-sdk-isomorphic:
         specifier: ^5.0.0
         version: 5.2.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -126,7 +127,7 @@ importers:
         version: 7.28.5(@babel/core@7.29.7)
       '@salesforce/pwa-kit-dev':
         specifier: 3.18.0
-        version: 3.18.0(@loadable/component@5.16.7(react@18.3.1))(@types/body-parser@1.19.6)(@types/cors@2.8.19)(@types/node@26.0.0)(babel-plugin-macros@3.1.0)(body-parser@1.20.5)(http-errors@2.0.1)(node-notifier@9.0.1)(postcss@8.5.32)(react@18.3.1)(type-fest@4.41.0)(typescript@5.8.2)
+        version: 3.18.0(@loadable/component@5.16.7(react@18.3.1))(@types/body-parser@1.19.6)(@types/cors@2.8.19)(@types/node@26.0.0)(babel-plugin-macros@3.1.0)(body-parser@1.20.9)(http-errors@2.0.1)(node-notifier@9.0.1)(postcss@8.5.32)(react@18.3.1)(type-fest@4.41.0)(typescript@5.8.2)
       '@testing-library/jest-dom':
         specifier: ^6.2.0
         version: 6.9.1
@@ -1868,7 +1869,7 @@ packages:
       '@types/express': '>= 4.15.4'
       '@types/hapi': '*'
       '@types/koa': '>= 2.11.2'
-      body-parser: '>= 1.20.0'
+      body-parser: '>=1.20.9 <2'
       cors: '>= 2.8.5'
       express: '>= 4.15.4'
       fastify: '>= 4.0.0'
@@ -1942,6 +1943,9 @@ packages:
   '@isaacs/cliui@8.0.2':
     resolution: {integrity: sha512-O8jcjabXaleOG9DQ0+ARXWZBTfnP4WNAqzuiJK7ll44AmxGKv/J2M4TPjxjY3znBCfvBXFzucm1twdyFybFqEA==}
     engines: {node: '>=12'}
+
+  '@isaacs/nonrecursive-glob-match@1.1.0':
+    resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
 
   '@istanbuljs/load-nyc-config@1.1.0':
     resolution: {integrity: sha512-VjeHSlIzpv/NyD3N0YuHfXOPDIixcA1q2ZV98wsMqcYlPmv2n3Yb2lYP9XMElnaFVXg5A7YLTeLu6V84uQDjmQ==}
@@ -3314,6 +3318,10 @@ packages:
   balanced-match@1.0.2:
     resolution: {integrity: sha512-3oSeUO0TMV67hN1AmbXsK4yaqU7tjiHlbxRDZOpH0KW9+CeX4bRAaX0Anxt0tx2MrpRpWwQaPwIlISEJhYU5Pw==}
 
+  balanced-match@4.0.4:
+    resolution: {integrity: sha512-BLrgEcRTwX2o6gGxGOCNyMvGSp35YofuYzw9h1IMTRmKqttAZZVU67bdb9Pr2vUHA8+j3i2tJfjO6C6+4myGTA==}
+    engines: {node: 18 || 20 || >=22}
+
   bare-events@2.8.2:
     resolution: {integrity: sha512-riJjyv1/mHLIPX4RwiK+oW9/4c3TEUeORHKefKAKnZ5kyslbN+HXowtbaVEqt4IMUB7OXlfixcs6gsFeo/jhiQ==}
     peerDependencies:
@@ -3384,8 +3392,8 @@ packages:
   bluebird@3.7.2:
     resolution: {integrity: sha512-XpNj6GDQzdfW+r2Wnn7xiSAd7TM3jzkxGXBGTtWKuSXv1xUV+azxAm8jdWZN06QTQk+2N2XB9jRDkvbmQmcRtg==}
 
-  body-parser@1.20.5:
-    resolution: {integrity: sha512-3grm+/2tUOvu2cjJkvsIxrv/wVpfXQW4PsQHYm7yk4vfpu7Ekl6nEsYBoJUL6qDwZUx8wUhQ8tR2qz+ad9c9OA==}
+  body-parser@1.20.9:
+    resolution: {integrity: sha512-FISIQxV5u91Y9gvuFq3q/tA/qTqLJn3AhRcEvyozyhJTh5OBFFtv827AdHU7Rbyct4r+Ba1/99oFa1Y3yuFsdw==}
     engines: {node: '>= 0.8', npm: 1.2.8000 || >= 1.4.16}
 
   boolbase@1.0.0:
@@ -3403,6 +3411,10 @@ packages:
 
   brace-expansion@2.1.7:
     resolution: {integrity: sha512-uZbew1NqdmPDTMJ8ah1y+b+9QEJrfkXFk3RcTQw3X0jW/xRUvFKsg1CfQdSYGdTbXZWExtU3J3ccxtnfw1Fi0g==}
+
+  brace-expansion@5.0.12:
+    resolution: {integrity: sha512-YovQ3rzhaLMIrDjNDMkNS01tea93qhEhG5xy8f6+R0l+dw3Ki+5sCoIoI942iuLZTHWogWktgwVDhU09iNEimQ==}
+    engines: {node: 20 || >=22}
 
   braces@3.0.3:
     resolution: {integrity: sha512-yQbXgO/OSZVD2IsiLlro+7Hf6Q18EJrKSEsdoMzKePKXct3gvD8oLcOQdIzGupr5Fj+EDe8gO/lxc1BzfMpxvA==}
@@ -4429,8 +4441,8 @@ packages:
   fast-levenshtein@2.0.6:
     resolution: {integrity: sha512-DCXu6Ifhqcks7TZKY3Hxp3y6qphY5SJZmrWMDrKcERSOXWQdMhU9Ig/PYrzyw/ul9jOIyh0N4M0tbC5hodg8dw==}
 
-  fast-uri@3.1.7:
-    resolution: {integrity: sha512-dOvZVzjdZdz7phd9v6jCbwxrBW3fK6n8Rc0CtdmM4bumzMnxywBYhuph6J819RRw/ku+rLbelwfMunktuzVVHg==}
+  fast-uri@3.1.9:
+    resolution: {integrity: sha512-hS/0Wt3Ya043oKXs0sIxrMpKQITXhMLIrVAKKXi4gozGC9v7YRWVnXIZzjNPTO02M9BdxLCWqK1yRXgNziVyJQ==}
 
   fast-xml-builder@1.3.1:
     resolution: {integrity: sha512-pIM/1n3ntFXKYrUZwW7QCK0gAW7XY+wzj1YMIV3tLDvPj/V+zTGJK5e3/4WJfwj0qWw2ElNXiTixda/R+3YSug==}
@@ -4541,8 +4553,8 @@ packages:
   focus-visible@5.2.1:
     resolution: {integrity: sha512-8Bx950VD1bWTQJEH/AM6SpEk+SU55aVnp4Ujhuuxy3eMEBCRwBnTBnVXr9YAPvZL3/CNjCa8u4IWfNmEO53whA==}
 
-  follow-redirects@1.16.0:
-    resolution: {integrity: sha512-y5rN/uOsadFT/JfYwhxRS5R7Qce+g3zG97+JrtFZlC9klX/W5hD7iiLzScI4nZqUS7DNUdhPgw4xI8W2LuXlUw==}
+  follow-redirects@1.16.3:
+    resolution: {integrity: sha512-toOSoqN6d51Wjf1aOFJYcoVv1aND9rj/CwjLU0Vz40oDuSpWDayCeKe4JpL5NL0WdFvoOOCI3BRo69HahjbR1A==}
     engines: {node: '>=4.0'}
     peerDependencies:
       debug: '*'
@@ -5771,20 +5783,16 @@ packages:
     peerDependencies:
       webpack: ^5.0.0
 
+  minimatch@11.0.5:
+    resolution: {integrity: sha512-snPlVppFcYWfLLFQGhDxUyBcHNtMlWmn3jtj7pEaO+DP8pqL0IvAzXhMYmn1z9ASNtgmwLBdFxSf4tMUB0OTKA==}
+    engines: {node: 20 || >=22}
+
   minimatch@3.1.5:
     resolution: {integrity: sha512-VgjWUsnnT6n+NUk6eZq77zeFdpW2LWDzP6zFGrCbHXiYNul5Dzqk2HHQ5uFH2DNW5Xbp8+jVzaeNt94ssEEl4w==}
 
   minimatch@5.1.9:
     resolution: {integrity: sha512-7o1wEA2RyMP7Iu7GNba9vc0RWWGACJOCZBJX2GJWip0ikV+wcOsgVuY9uE8CPiyQhkGFSlhuSkZPavN7u1c2Fw==}
     engines: {node: '>=10'}
-
-  minimatch@8.0.7:
-    resolution: {integrity: sha512-V+1uQNdzybxa14e/p00HZnQNNcTjnRJjDxg2V8wtkjFctq4M7hXFws4oekyTP0Jebeq7QYtpFyOeBAjc88zvYg==}
-    engines: {node: '>=16 || 14 >=14.17'}
-
-  minimatch@9.0.9:
-    resolution: {integrity: sha512-OBwBN9AL4dqmETlpS2zasx+vTeWclWzkblfZk7KTA5j3jeOONz/tRCnZomUyvNg83wL5Zv9Ss6HMJXAgL8R2Yg==}
-    engines: {node: '>=16 || 14 >=14.17'}
 
   minimist@1.2.8:
     resolution: {integrity: sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA==}
@@ -6261,6 +6269,7 @@ packages:
   postcss-selector-parser@7.2.0:
     resolution: {integrity: sha512-Khh/tERVBn0I1499dvBSHY0pWJloMJWUxDsOBM0CCDPAcVZ10Jl2L1qy1f19uEX22spa8Mv7DCdEQJc0cGwBhQ==}
     engines: {node: '>=4'}
+    deprecated: Double-escapes CSS Modules class names (#362). Use 7.2.1.
 
   postcss-value-parser@4.2.0:
     resolution: {integrity: sha512-1NNCs6uurfkVbeXG4S8JFT9t19m45ICnif8zWLd5oPSZ50QnwMfK+H3jv408d4jw/7Bttv5axS5IiHoLaVNHeQ==}
@@ -6800,8 +6809,8 @@ packages:
     resolution: {integrity: sha512-VMbMxbDeehAxpOtWJXlcUS5E8iXh6QmN+BkRX1GARS3wRaXEEgzCcB10gTQazO42tpNIya8xIyNx8fll1OFPrg==}
     engines: {node: '>= 0.8.0'}
 
-  serialize-javascript@7.0.5:
-    resolution: {integrity: sha512-F4LcB0UqUl1zErq+1nYEEzSHJnIwb3AF2XWB94b+afhrekOUijwooAYqFyRbjYkm2PAKBabx6oYv/xDxNi8IBw==}
+  serialize-javascript@7.1.4:
+    resolution: {integrity: sha512-FqlEuoTq/zRmA4Lg6aOqyH3lCHbUtCB0bmHCeFniX2GBdDqMJM3FwdvEhlE5Pim1dlt2FfBdVPmUNNiGhhKqpw==}
     engines: {node: '>=20.0.0'}
 
   serve-static@1.16.3:
@@ -6901,10 +6910,6 @@ packages:
   slash@3.0.0:
     resolution: {integrity: sha512-g9Q1haeby36OSStwb4ntCGGGaKsaVSjQ68fBxoQcutl5fS1vuY18H3wSt3jFyFtrkx+Kz0V1G85A4MyAdDMi2Q==}
     engines: {node: '>=8'}
-
-  source-map-js@1.2.1:
-    resolution: {integrity: sha512-UXWMKhLOwVKb728IUtQPXxfYU+usdybtUrK/8uGE8CQMvrhOpwvzDBwj0QhSL7MQc7vIsISBG8VQ8+IDQxpfQA==}
-    engines: {node: '>=0.10.0'}
 
   source-map-js@1.2.2:
     resolution: {integrity: sha512-KGj/8Y43x35aZVDtt+J4mK1hoLGHULMYfSkODJNQjNDC3oW1PqPoxMwo0pLUsWM/UEGzON/NxeHywEfNXNP3Vw==}
@@ -10366,12 +10371,12 @@ snapshots:
     dependencies:
       '@types/google.maps': 3.64.0
 
-  '@h4ad/serverless-adapter@4.4.0(@types/body-parser@1.19.6)(@types/cors@2.8.19)(body-parser@1.20.5)(express@4.22.2)(http-errors@2.0.1)':
+  '@h4ad/serverless-adapter@4.4.0(@types/body-parser@1.19.6)(@types/cors@2.8.19)(body-parser@1.20.9)(express@4.22.2)(http-errors@2.0.1)':
     dependencies:
       '@types/body-parser': 1.19.6
       '@types/cors': 2.8.19
     optionalDependencies:
-      body-parser: 1.20.5
+      body-parser: 1.20.9
       express: 4.22.2
       http-errors: 2.0.1
 
@@ -10402,6 +10407,8 @@ snapshots:
       strip-ansi-cjs: strip-ansi@6.0.1
       wrap-ansi: 8.1.0
       wrap-ansi-cjs: wrap-ansi@7.0.0
+
+  '@isaacs/nonrecursive-glob-match@1.1.0': {}
 
   '@istanbuljs/load-nyc-config@1.1.0':
     dependencies:
@@ -11010,12 +11017,12 @@ snapshots:
       - encoding
       - react-dom
 
-  '@salesforce/mrt-utilities@0.1.7(@types/body-parser@1.19.6)(@types/cors@2.8.19)(body-parser@1.20.5)(express@4.22.2)(http-errors@2.0.1)':
+  '@salesforce/mrt-utilities@0.1.7(@types/body-parser@1.19.6)(@types/cors@2.8.19)(body-parser@1.20.9)(express@4.22.2)(http-errors@2.0.1)':
     dependencies:
       '@aws-sdk/client-cloudwatch': 3.952.0
       '@aws-sdk/client-dynamodb': 3.980.0
       '@aws-sdk/lib-dynamodb': 3.980.0(@aws-sdk/client-dynamodb@3.980.0)
-      '@h4ad/serverless-adapter': 4.4.0(@types/body-parser@1.19.6)(@types/cors@2.8.19)(body-parser@1.20.5)(express@4.22.2)(http-errors@2.0.1)
+      '@h4ad/serverless-adapter': 4.4.0(@types/body-parser@1.19.6)(@types/cors@2.8.19)(body-parser@1.20.9)(express@4.22.2)(http-errors@2.0.1)
       change-case: 5.4.4
       compressible: 2.0.18
       express: 4.22.2
@@ -11048,7 +11055,7 @@ snapshots:
       - reflect-metadata
       - supports-color
 
-  '@salesforce/pwa-kit-dev@3.18.0(@loadable/component@5.16.7(react@18.3.1))(@types/body-parser@1.19.6)(@types/cors@2.8.19)(@types/node@26.0.0)(babel-plugin-macros@3.1.0)(body-parser@1.20.5)(http-errors@2.0.1)(node-notifier@9.0.1)(postcss@8.5.32)(react@18.3.1)(type-fest@4.41.0)(typescript@5.8.2)':
+  '@salesforce/pwa-kit-dev@3.18.0(@loadable/component@5.16.7(react@18.3.1))(@types/body-parser@1.19.6)(@types/cors@2.8.19)(@types/node@26.0.0)(babel-plugin-macros@3.1.0)(body-parser@1.20.9)(http-errors@2.0.1)(node-notifier@9.0.1)(postcss@8.5.32)(react@18.3.1)(type-fest@4.41.0)(typescript@5.8.2)':
     dependencies:
       '@babel/cli': 7.28.6(@babel/core@7.29.7)
       '@babel/core': 7.29.7
@@ -11072,7 +11079,7 @@ snapshots:
       '@loadable/server': 5.16.7(@loadable/component@5.16.7(react@18.3.1))(react@18.3.1)
       '@loadable/webpack-plugin': 5.15.2(webpack@5.106.2)
       '@pmmmwh/react-refresh-webpack-plugin': 0.5.17(react-refresh@0.14.2)(type-fest@4.41.0)(webpack-hot-middleware@2.26.1)(webpack@5.106.2)
-      '@salesforce/pwa-kit-runtime': 3.18.0(@babel/core@7.29.7)(@types/body-parser@1.19.6)(@types/cors@2.8.19)(body-parser@1.20.5)(http-errors@2.0.1)
+      '@salesforce/pwa-kit-runtime': 3.18.0(@babel/core@7.29.7)(@types/body-parser@1.19.6)(@types/cors@2.8.19)(body-parser@1.20.9)(http-errors@2.0.1)
       '@typescript-eslint/eslint-plugin': 5.62.0(@typescript-eslint/parser@5.62.0(eslint@8.57.1)(typescript@5.8.2))(eslint@8.57.1)(typescript@5.8.2)
       '@typescript-eslint/parser': 5.62.0(eslint@8.57.1)(typescript@5.8.2)
       archiver: 7.0.1
@@ -11184,7 +11191,7 @@ snapshots:
       - webpack-dev-server
       - webpack-plugin-serve
 
-  '@salesforce/pwa-kit-react-sdk@3.18.0(@babel/core@7.29.7)(@loadable/component@5.16.7(react@18.3.1))(@types/body-parser@1.19.6)(@types/cors@2.8.19)(@types/react@18.3.28)(body-parser@1.20.5)(http-errors@2.0.1)(react-dom@18.3.1(react@18.3.1))(react-helmet@6.1.0(react@18.3.1))(react-router-dom@5.3.4(react@18.3.1))(react@18.3.1)(webpack@5.106.2)':
+  '@salesforce/pwa-kit-react-sdk@3.18.0(@babel/core@7.29.7)(@loadable/component@5.16.7(react@18.3.1))(@types/body-parser@1.19.6)(@types/cors@2.8.19)(@types/react@18.3.28)(body-parser@1.20.9)(http-errors@2.0.1)(react-dom@18.3.1(react@18.3.1))(react-helmet@6.1.0(react@18.3.1))(react-router-dom@5.3.4(react@18.3.1))(react@18.3.1)(webpack@5.106.2)':
     dependencies:
       '@loadable/babel-plugin': 5.16.1(@babel/core@7.29.7)
       '@loadable/component': 5.16.7(react@18.3.1)
@@ -11196,7 +11203,7 @@ snapshots:
       '@opentelemetry/resources': 2.12.0(@opentelemetry/api@1.9.1)
       '@opentelemetry/sdk-trace-base': 2.12.0(@opentelemetry/api@1.9.1)
       '@opentelemetry/sdk-trace-node': 2.12.0(@opentelemetry/api@1.9.1)
-      '@salesforce/pwa-kit-runtime': 3.18.0(@babel/core@7.29.7)(@types/body-parser@1.19.6)(@types/cors@2.8.19)(body-parser@1.20.5)(http-errors@2.0.1)
+      '@salesforce/pwa-kit-runtime': 3.18.0(@babel/core@7.29.7)(@types/body-parser@1.19.6)(@types/cors@2.8.19)(body-parser@1.20.9)(http-errors@2.0.1)
       '@tanstack/react-query': 4.44.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       cross-env: 5.2.1
       event-emitter: 0.3.5
@@ -11208,7 +11215,7 @@ snapshots:
       react-router-dom: 5.3.4(react@18.3.1)
       react-ssr-prepass: 1.6.0(react@18.3.1)
       react-uid: 2.4.0(@types/react@18.3.28)(react@18.3.1)
-      serialize-javascript: 7.0.5
+      serialize-javascript: 7.1.4
       svg-sprite-loader: 6.0.11
     transitivePeerDependencies:
       - '@apollo/server'
@@ -11238,12 +11245,12 @@ snapshots:
       - supports-color
       - webpack
 
-  '@salesforce/pwa-kit-runtime@3.18.0(@babel/core@7.29.7)(@types/body-parser@1.19.6)(@types/cors@2.8.19)(body-parser@1.20.5)(http-errors@2.0.1)':
+  '@salesforce/pwa-kit-runtime@3.18.0(@babel/core@7.29.7)(@types/body-parser@1.19.6)(@types/cors@2.8.19)(body-parser@1.20.9)(http-errors@2.0.1)':
     dependencies:
       '@aws-sdk/client-cloudwatch': 3.1045.0
-      '@h4ad/serverless-adapter': 4.4.0(@types/body-parser@1.19.6)(@types/cors@2.8.19)(body-parser@1.20.5)(express@4.22.2)(http-errors@2.0.1)
+      '@h4ad/serverless-adapter': 4.4.0(@types/body-parser@1.19.6)(@types/cors@2.8.19)(body-parser@1.20.9)(express@4.22.2)(http-errors@2.0.1)
       '@loadable/babel-plugin': 5.16.1(@babel/core@7.29.7)
-      '@salesforce/mrt-utilities': 0.1.7(@types/body-parser@1.19.6)(@types/cors@2.8.19)(body-parser@1.20.5)(express@4.22.2)(http-errors@2.0.1)
+      '@salesforce/mrt-utilities': 0.1.7(@types/body-parser@1.19.6)(@types/cors@2.8.19)(body-parser@1.20.9)(express@4.22.2)(http-errors@2.0.1)
       cosmiconfig: 8.1.3
       cross-env: 5.2.1
       express: 4.22.2
@@ -11280,7 +11287,7 @@ snapshots:
       - reflect-metadata
       - supports-color
 
-  '@salesforce/retail-react-app@9.1.1(@babel/core@7.29.7)(@types/body-parser@1.19.6)(@types/cors@2.8.19)(@types/node@26.0.0)(@types/react@18.3.28)(babel-plugin-macros@3.1.0)(body-parser@1.20.5)(http-errors@2.0.1)(node-notifier@9.0.1)(postcss@8.5.32)(type-fest@4.41.0)(typescript@5.8.2)(webpack@5.106.2)':
+  '@salesforce/retail-react-app@9.1.1(@babel/core@7.29.7)(@types/body-parser@1.19.6)(@types/cors@2.8.19)(@types/node@26.0.0)(@types/react@18.3.28)(babel-plugin-macros@3.1.0)(body-parser@1.20.9)(http-errors@2.0.1)(node-notifier@9.0.1)(postcss@8.5.32)(type-fest@4.41.0)(typescript@5.8.2)(webpack@5.106.2)':
     dependencies:
       '@chakra-ui/icons': 2.2.4(@chakra-ui/react@2.7.0(@emotion/react@11.14.0(@types/react@18.3.28)(react@18.3.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@18.3.28)(react@18.3.1))(@types/react@18.3.28)(react@18.3.1))(@types/react@18.3.28)(framer-motion@10.18.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
       '@chakra-ui/react': 2.7.0(@emotion/react@11.14.0(@types/react@18.3.28)(react@18.3.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@18.3.28)(react@18.3.1))(@types/react@18.3.28)(react@18.3.1))(@types/react@18.3.28)(framer-motion@10.18.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -11294,9 +11301,9 @@ snapshots:
       '@peculiar/webcrypto': 1.7.1
       '@salesforce/cc-datacloud-typescript': 1.1.2
       '@salesforce/commerce-sdk-react': 5.1.1(@tanstack/react-query@4.44.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react-helmet@6.1.0(react@18.3.1))(react@18.3.1)
-      '@salesforce/pwa-kit-dev': 3.18.0(@loadable/component@5.16.7(react@18.3.1))(@types/body-parser@1.19.6)(@types/cors@2.8.19)(@types/node@26.0.0)(babel-plugin-macros@3.1.0)(body-parser@1.20.5)(http-errors@2.0.1)(node-notifier@9.0.1)(postcss@8.5.32)(react@18.3.1)(type-fest@4.41.0)(typescript@5.8.2)
-      '@salesforce/pwa-kit-react-sdk': 3.18.0(@babel/core@7.29.7)(@loadable/component@5.16.7(react@18.3.1))(@types/body-parser@1.19.6)(@types/cors@2.8.19)(@types/react@18.3.28)(body-parser@1.20.5)(http-errors@2.0.1)(react-dom@18.3.1(react@18.3.1))(react-helmet@6.1.0(react@18.3.1))(react-router-dom@5.3.4(react@18.3.1))(react@18.3.1)(webpack@5.106.2)
-      '@salesforce/pwa-kit-runtime': 3.18.0(@babel/core@7.29.7)(@types/body-parser@1.19.6)(@types/cors@2.8.19)(body-parser@1.20.5)(http-errors@2.0.1)
+      '@salesforce/pwa-kit-dev': 3.18.0(@loadable/component@5.16.7(react@18.3.1))(@types/body-parser@1.19.6)(@types/cors@2.8.19)(@types/node@26.0.0)(babel-plugin-macros@3.1.0)(body-parser@1.20.9)(http-errors@2.0.1)(node-notifier@9.0.1)(postcss@8.5.32)(react@18.3.1)(type-fest@4.41.0)(typescript@5.8.2)
+      '@salesforce/pwa-kit-react-sdk': 3.18.0(@babel/core@7.29.7)(@loadable/component@5.16.7(react@18.3.1))(@types/body-parser@1.19.6)(@types/cors@2.8.19)(@types/react@18.3.28)(body-parser@1.20.9)(http-errors@2.0.1)(react-dom@18.3.1(react@18.3.1))(react-helmet@6.1.0(react@18.3.1))(react-router-dom@5.3.4(react@18.3.1))(react@18.3.1)(webpack@5.106.2)
+      '@salesforce/pwa-kit-runtime': 3.18.0(@babel/core@7.29.7)(@types/body-parser@1.19.6)(@types/cors@2.8.19)(body-parser@1.20.9)(http-errors@2.0.1)
       '@salesforce/storefront-next-runtime': 0.1.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@tanstack/react-query': 4.44.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@tanstack/react-query-devtools': 4.44.0(@tanstack/react-query@4.44.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -12166,7 +12173,7 @@ snapshots:
   ajv@8.20.0:
     dependencies:
       fast-deep-equal: 3.1.3
-      fast-uri: 3.1.7(patch_hash=6e328e0c334275911affb990a9470e60540095c469b1382a68a6b226cc6c45c3)
+      fast-uri: 3.1.9
       json-schema-traverse: 1.0.0
       require-from-string: 2.0.2
 
@@ -12500,6 +12507,8 @@ snapshots:
 
   balanced-match@1.0.2: {}
 
+  balanced-match@4.0.4: {}
+
   bare-events@2.8.2: {}
 
   bare-fs@4.7.1:
@@ -12554,7 +12563,7 @@ snapshots:
 
   bluebird@3.7.2: {}
 
-  body-parser@1.20.5:
+  body-parser@1.20.9:
     dependencies:
       bytes: 3.1.2
       content-type: 1.0.5
@@ -12594,6 +12603,10 @@ snapshots:
   brace-expansion@2.1.7:
     dependencies:
       balanced-match: 1.0.2
+
+  brace-expansion@5.0.12:
+    dependencies:
+      balanced-match: 4.0.4
 
   braces@3.0.3(patch_hash=6e906e45008818cd56ee5a1f5134447ad5b723bafeed569a7167297347d92679):
     dependencies:
@@ -12950,7 +12963,7 @@ snapshots:
       globby: 11.1.0
       normalize-path: 3.0.0
       schema-utils: 3.3.0
-      serialize-javascript: 7.0.5
+      serialize-javascript: 7.1.4
       webpack: 5.106.2(postcss@8.5.32)(webpack-cli@5.1.4)
 
   core-js-compat@3.49.0:
@@ -13742,7 +13755,7 @@ snapshots:
     dependencies:
       accepts: 1.3.8
       array-flatten: 1.1.1
-      body-parser: 1.20.5
+      body-parser: 1.20.9
       content-disposition: 0.5.4
       content-type: 1.0.5
       cookie: 0.7.2
@@ -13812,7 +13825,7 @@ snapshots:
 
   fast-levenshtein@2.0.6: {}
 
-  fast-uri@3.1.7(patch_hash=6e328e0c334275911affb990a9470e60540095c469b1382a68a6b226cc6c45c3): {}
+  fast-uri@3.1.9: {}
 
   fast-xml-builder@1.3.1:
     dependencies:
@@ -13943,7 +13956,7 @@ snapshots:
 
   focus-visible@5.2.1: {}
 
-  follow-redirects@1.16.0(debug@4.4.3):
+  follow-redirects@1.16.3(debug@4.4.3):
     optionalDependencies:
       debug: 4.4.3
 
@@ -14080,7 +14093,7 @@ snapshots:
     dependencies:
       foreground-child: 3.3.1
       jackspeak: 3.4.3
-      minimatch: 9.0.9
+      minimatch: 11.0.5
       minipass: 7.1.3
       package-json-from-dist: 1.0.1
       path-scurry: 1.11.1
@@ -14097,7 +14110,7 @@ snapshots:
   glob@9.3.5:
     dependencies:
       fs.realpath: 1.0.0
-      minimatch: 8.0.7
+      minimatch: 11.0.5
       minipass: 4.2.8
       path-scurry: 1.11.1
 
@@ -14286,7 +14299,7 @@ snapshots:
   http-proxy@1.18.1(debug@4.4.3):
     dependencies:
       eventemitter3: 4.0.7
-      follow-redirects: 1.16.0(debug@4.4.3)
+      follow-redirects: 1.16.3(debug@4.4.3)
       requires-port: 1.0.0
     transitivePeerDependencies:
       - debug
@@ -15449,19 +15462,16 @@ snapshots:
       tapable: 2.3.3
       webpack: 5.106.2(postcss@8.5.32)(webpack-cli@5.1.4)
 
+  minimatch@11.0.5:
+    dependencies:
+      '@isaacs/nonrecursive-glob-match': 1.1.0
+      brace-expansion: 5.0.12
+
   minimatch@3.1.5:
     dependencies:
       brace-expansion: 1.1.21
 
   minimatch@5.1.9:
-    dependencies:
-      brace-expansion: 2.1.7
-
-  minimatch@8.0.7:
-    dependencies:
-      brace-expansion: 2.1.7
-
-  minimatch@9.0.9:
     dependencies:
       brace-expansion: 2.1.7
 
@@ -16528,7 +16538,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  serialize-javascript@7.0.5: {}
+  serialize-javascript@7.1.4: {}
 
   serve-static@1.16.3:
     dependencies:
@@ -16645,14 +16655,12 @@ snapshots:
 
   slash@3.0.0: {}
 
-  source-map-js@1.2.1: {}
-
   source-map-js@1.2.2: {}
 
   source-map-loader@4.0.2(webpack@5.106.2):
     dependencies:
       iconv-lite: 0.6.3
-      source-map-js: 1.2.1
+      source-map-js: 1.2.2
       webpack: 5.106.2(postcss@8.5.32)(webpack-cli@5.1.4)
 
   source-map-support@0.5.13:
