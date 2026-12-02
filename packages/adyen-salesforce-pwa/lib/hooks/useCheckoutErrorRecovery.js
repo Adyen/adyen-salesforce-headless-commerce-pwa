@@ -48,6 +48,8 @@ const useCheckoutErrorRecovery = ({refetchBasket, navigate: navigateProp}) => {
         ownsRecoveryRef.current = true
         setIsRefetchingBasket(true)
         refetchBasket().finally(() => {
+            if (!ownsRecoveryRef.current) return
+
             setIsRefetchingBasket(false)
             navigate('/checkout')
             setAdyenCheckoutKey((prev) => prev + 1)
