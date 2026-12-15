@@ -130,7 +130,7 @@ function updatePaymentTransaction(order, customObj, transactionType) {
 
     if (matched.length) {
         const updates = matched.map(applyUpdate);
-        return updates.some((updated) => updated);
+        return updates.some(Boolean);
     }
 
     // Fallback: the /payments/details response was dropped (e.g. shopper closed the redirect

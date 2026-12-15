@@ -54,9 +54,7 @@ function handleFailedOrderRecovery(order, amountPaid, totalAmount) {
  */
 function handleSuccessfulAuthorisation(order, result) {
     const hasUsableTransaction = order.getPaymentInstruments().toArray().some(
-        (pi) => pi.paymentTransaction &&
-            pi.paymentTransaction.paymentProcessor &&
-            pi.paymentTransaction.transactionID,
+        (pi) => pi.paymentTransaction?.paymentProcessor && pi.paymentTransaction.transactionID,
     );
     if (!hasUsableTransaction) {
         AdyenLogs.error_log(`Cannot place order ${order.orderNo}: no usable payment transaction.`);

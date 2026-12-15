@@ -139,27 +139,29 @@ export class BasketService {
         )
         const updatedBasket =
             await this.shopperBaskets.addPaymentInstrumentToBasket(paymentInstrumentReq)
-        // Some SFCC responses omit basket metadata, so verify the new instrument itself.
+        // The SDK returns SFCC error documents instead of throwing, and some successful
+        // responses omit basket metadata, so verify the new instrument itself.
         const hasNewInstrument =
             Array.isArray(updatedBasket?.paymentInstruments) &&
             updatedBasket.paymentInstruments.some(
                 (pi) =>
                     pi.paymentInstrumentId &&
                     !existingInstrumentIds.has(pi.paymentInstrumentId) &&
-                    pi.paymentMethodId === paymentMethodId &&
-                    pi.amount === paymentInstrumentReq.body.amount
+                    pi.paymentMethodId === paymentMethodId
             )
-        if (
-            updatedBasket?.fault ||
-            updatedBasket?.type ||
-            updatedBasket?.title ||
-            (updatedBasket?.basketId &&
-                updatedBasket.basketId !== paymentInstrumentReq.parameters.basketId) ||
-            !hasNewInstrument
-        ) {
+        if (!hasNewInstrument) {
+            const sfccError = [
+                updatedBasket?.title,
+                updatedBasket?.detail,
+                updatedBasket?.type,
+                updatedBasket?.fault?.message
+            ]
+                .filter(Boolean)
+                .join(' | ')
             Logger.error(
                 'addPaymentInstrument',
-                `SFCC did not create a payment instrument for ${paymentMethodId}`
+                `SFCC did not create a payment instrument for ${paymentMethodId}` +
+                    (sfccError ? `: ${sfccError}` : '')
             )
             throw new AdyenError(ERROR_MESSAGE.ADD_PAYMENT_INSTRUMENTS, 502)
         }

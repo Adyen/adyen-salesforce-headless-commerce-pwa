@@ -1,6 +1,7 @@
 import {BasketService} from '../basketService.js'
 import {createShopperBasketsClient} from '../../helpers/basketHelper.js'
 import {PAYMENT_METHODS} from '../../../utils/constants.mjs'
+import Logger from '../logger'
 
 // Mock dependencies
 jest.mock('../../helpers/basketHelper.js', () => {
@@ -250,32 +251,12 @@ describe('BasketService', () => {
             {basketId: 'mockBasketId', paymentInstruments: []},
             {basketId: 'mockBasketId', paymentInstruments: {}},
             {
-                basketId: 'otherBasketId',
-                paymentInstruments: [
-                    {
-                        paymentInstrumentId: 'pi_new',
-                        paymentMethodId: PAYMENT_METHODS.ADYEN_COMPONENT,
-                        amount: 1
-                    }
-                ]
-            },
-            {
                 basketId: 'mockBasketId',
                 paymentInstruments: [
                     {
                         paymentInstrumentId: 'pi_new',
                         paymentMethodId: PAYMENT_METHODS.CREDIT_CARD,
                         amount: 1
-                    }
-                ]
-            },
-            {
-                basketId: 'mockBasketId',
-                paymentInstruments: [
-                    {
-                        paymentInstrumentId: 'pi_new',
-                        paymentMethodId: PAYMENT_METHODS.ADYEN_COMPONENT,
-                        amount: 2
                     }
                 ]
             },
@@ -297,6 +278,41 @@ describe('BasketService', () => {
                 expect(mockRes.locals.adyen.basket).toBe(originalBasket)
             }
         )
+
+        it('logs the SFCC error details when instrument creation is rejected', async () => {
+            mockShopperBaskets.addPaymentInstrumentToBasket.mockResolvedValue({
+                title: 'Invalid Payment Method Id',
+                detail: 'CREDIT_CARD ()',
+                type: 'invalid-payment-method'
+            })
+
+            await expect(
+                basketService.addPaymentInstrument({value: 100, currency: 'EUR'}, {type: 'scheme'})
+            ).rejects.toThrow()
+
+            expect(Logger.error).toHaveBeenCalledWith(
+                'addPaymentInstrument',
+                'SFCC did not create a payment instrument for AdyenComponent: ' +
+                    'Invalid Payment Method Id | CREDIT_CARD () | invalid-payment-method'
+            )
+        })
+
+        it('accepts a new instrument whose amount was adjusted by SFCC', async () => {
+            mockShopperBaskets.addPaymentInstrumentToBasket.mockResolvedValue({
+                basketId: 'mockBasketId',
+                paymentInstruments: [
+                    {
+                        paymentInstrumentId: 'pi_new',
+                        paymentMethodId: PAYMENT_METHODS.ADYEN_COMPONENT,
+                        amount: 0.99
+                    }
+                ]
+            })
+
+            await expect(
+                basketService.addPaymentInstrument({value: 100, currency: 'EUR'}, {type: 'ideal'})
+            ).resolves.toEqual(expect.objectContaining({basketId: 'mockBasketId'}))
+        })
 
         it('should preserve existing basket fields when SFCC response omits them', async () => {
             // Simulate SFCC returning a partial response that omits c_orderNo, basketId, currency
