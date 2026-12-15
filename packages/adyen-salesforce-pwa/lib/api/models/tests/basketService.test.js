@@ -209,6 +209,95 @@ describe('BasketService', () => {
     })
 
     describe('addPaymentInstrument', () => {
+        it.each([{type: 'scheme'}, {type: 'scheme', brand: 'unknown'}])(
+            'uses AdyenComponent when a scheme brand cannot be resolved: %j',
+            async (paymentMethod) => {
+                mockShopperBaskets.addPaymentInstrumentToBasket.mockResolvedValue({
+                    basketId: 'mockBasketId',
+                    paymentInstruments: [
+                        {
+                            paymentInstrumentId: 'pi_new',
+                            paymentMethodId: PAYMENT_METHODS.ADYEN_COMPONENT,
+                            amount: 1
+                        }
+                    ]
+                })
+
+                await basketService.addPaymentInstrument(
+                    {value: 100, currency: 'EUR'},
+                    paymentMethod
+                )
+
+                expect(mockShopperBaskets.addPaymentInstrumentToBasket).toHaveBeenCalledWith(
+                    expect.objectContaining({
+                        body: expect.objectContaining({
+                            paymentMethodId: PAYMENT_METHODS.ADYEN_COMPONENT,
+                            paymentCard: {cardType: 'scheme'},
+                            c_paymentMethodType: 'scheme'
+                        })
+                    })
+                )
+            }
+        )
+
+        it.each([
+            null,
+            {fault: {message: 'Invalid payment method'}},
+            {
+                type: 'https://api.commercecloud.salesforce.com/documentation/error/v1/errors/invalid-payment-method'
+            },
+            {title: 'Invalid Payment Method Id', detail: 'CREDIT_CARD ()'},
+            {basketId: 'mockBasketId', paymentInstruments: []},
+            {basketId: 'mockBasketId', paymentInstruments: {}},
+            {
+                basketId: 'otherBasketId',
+                paymentInstruments: [
+                    {
+                        paymentInstrumentId: 'pi_new',
+                        paymentMethodId: PAYMENT_METHODS.ADYEN_COMPONENT,
+                        amount: 1
+                    }
+                ]
+            },
+            {
+                basketId: 'mockBasketId',
+                paymentInstruments: [
+                    {
+                        paymentInstrumentId: 'pi_new',
+                        paymentMethodId: PAYMENT_METHODS.CREDIT_CARD,
+                        amount: 1
+                    }
+                ]
+            },
+            {
+                basketId: 'mockBasketId',
+                paymentInstruments: [
+                    {
+                        paymentInstrumentId: 'pi_new',
+                        paymentMethodId: PAYMENT_METHODS.ADYEN_COMPONENT,
+                        amount: 2
+                    }
+                ]
+            },
+            {basketId: 'mockBasketId', paymentInstruments: [{paymentInstrumentId: 'pi_1'}]}
+        ])(
+            'rejects unverified instrument creation without updating context: %j',
+            async (response) => {
+                mockRes.locals.adyen.basket = mockAdyenContext.basket
+                const originalBasket = mockAdyenContext.basket
+                mockShopperBaskets.addPaymentInstrumentToBasket.mockResolvedValue(response)
+
+                await expect(
+                    basketService.addPaymentInstrument(
+                        {value: 100, currency: 'EUR'},
+                        {type: 'scheme'}
+                    )
+                ).rejects.toThrow()
+
+                expect(mockRes.locals.adyen.basket).toBe(originalBasket)
+            }
+        )
+
         it('should preserve existing basket fields when SFCC response omits them', async () => {
             // Simulate SFCC returning a partial response that omits c_orderNo, basketId, currency
             // (observed for co-branded Carte Bancaire cards)
@@ -221,7 +310,15 @@ describe('BasketService', () => {
             basketService.adyenContext.basket = basketWithOrderNo
             mockRes.locals.adyen.basket = basketWithOrderNo
 
-            const partialResponse = {paymentInstruments: [{paymentInstrumentId: 'pi_new'}]}
+            const partialResponse = {
+                paymentInstruments: [
+                    {
+                        paymentInstrumentId: 'pi_new',
+                        paymentMethodId: PAYMENT_METHODS.CREDIT_CARD,
+                        amount: 1
+                    }
+                ]
+            }
             mockShopperBaskets.addPaymentInstrumentToBasket.mockResolvedValue(partialResponse)
 
             await basketService.addPaymentInstrument(
@@ -233,16 +330,31 @@ describe('BasketService', () => {
             expect(mockRes.locals.adyen.basket.basketId).toBe('mockBasketId')
             expect(mockRes.locals.adyen.basket.currency).toBe('EUR')
             expect(mockRes.locals.adyen.basket.paymentInstruments).toEqual([
-                {paymentInstrumentId: 'pi_new'}
+                {
+                    paymentInstrumentId: 'pi_new',
+                    paymentMethodId: PAYMENT_METHODS.CREDIT_CARD,
+                    amount: 1
+                }
             ])
         })
 
-        it('should correctly add a card payment instrument', async () => {
+        it.each([
+            {type: 'scheme', brand: 'visa'},
+            {type: 'scheme', srcScheme: 'visa'}
+        ])('should correctly add a card payment instrument: %j', async (paymentMethod) => {
             const customFields = [{field: 'c_pspReference', value: 'mockPspReference'}]
-            const paymentMethod = {type: 'scheme', brand: 'visa'}
             const amount = {value: 100, currency: 'USD'}
 
-            const mockUpdatedBasket = {basketId: 'mockBasketId', paymentInstruments: [{}]}
+            const mockUpdatedBasket = {
+                basketId: 'mockBasketId',
+                paymentInstruments: [
+                    {
+                        paymentInstrumentId: 'pi_new',
+                        paymentMethodId: PAYMENT_METHODS.CREDIT_CARD,
+                        amount: 1
+                    }
+                ]
+            }
             mockShopperBaskets.addPaymentInstrumentToBasket.mockResolvedValue(mockUpdatedBasket)
 
             await basketService.addPaymentInstrument(amount, paymentMethod, customFields)
@@ -282,7 +394,16 @@ describe('BasketService', () => {
             const paymentMethod = {type: 'ideal'}
             const amount = {value: 100, currency: 'EUR'}
 
-            const mockUpdatedBasket = {basketId: 'mockBasketId', paymentInstruments: [{}]}
+            const mockUpdatedBasket = {
+                basketId: 'mockBasketId',
+                paymentInstruments: [
+                    {
+                        paymentInstrumentId: 'pi_new',
+                        paymentMethodId: PAYMENT_METHODS.ADYEN_COMPONENT,
+                        amount: 1
+                    }
+                ]
+            }
             mockShopperBaskets.addPaymentInstrumentToBasket.mockResolvedValue(mockUpdatedBasket)
 
             await basketService.addPaymentInstrument(amount, paymentMethod, customFields)
@@ -303,7 +424,16 @@ describe('BasketService', () => {
             const paymentMethod = {type: PAYMENT_METHODS.ADYEN_POS}
             const amount = {value: 100, currency: 'EUR'}
 
-            const mockUpdatedBasket = {basketId: 'mockBasketId', paymentInstruments: [{}]}
+            const mockUpdatedBasket = {
+                basketId: 'mockBasketId',
+                paymentInstruments: [
+                    {
+                        paymentInstrumentId: 'pi_new',
+                        paymentMethodId: PAYMENT_METHODS.ADYEN_POS,
+                        amount: 1
+                    }
+                ]
+            }
             mockShopperBaskets.addPaymentInstrumentToBasket.mockResolvedValue(mockUpdatedBasket)
 
             await basketService.addPaymentInstrument(amount, paymentMethod)
@@ -327,7 +457,16 @@ describe('BasketService', () => {
                 {field: '', value: 'ignored'}
             ]
 
-            const mockUpdatedBasket = {basketId: 'mockBasketId', paymentInstruments: [{}]}
+            const mockUpdatedBasket = {
+                basketId: 'mockBasketId',
+                paymentInstruments: [
+                    {
+                        paymentInstrumentId: 'pi_new',
+                        paymentMethodId: PAYMENT_METHODS.ADYEN_COMPONENT,
+                        amount: 1
+                    }
+                ]
+            }
             mockShopperBaskets.addPaymentInstrumentToBasket.mockResolvedValue(mockUpdatedBasket)
 
             await basketService.addPaymentInstrument(amount, paymentMethod, customFields)

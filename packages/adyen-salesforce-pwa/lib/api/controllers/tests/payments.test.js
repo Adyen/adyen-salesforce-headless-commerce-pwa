@@ -5,6 +5,13 @@ import * as orderHelper from '../../helpers/orderHelper.js'
 import * as paymentsHelper from '../../helpers/paymentsHelper.js'
 import AdyenClientProvider from '../../models/adyenClientProvider'
 import {warnForMissingDcapFields} from '../../utils/dcapHelper.js'
+import {BasketService} from '../../models/basketService.js'
+import {createShopperBasketsClient} from '../../helpers/basketHelper.js'
+
+jest.mock('../../helpers/basketHelper.js', () => ({
+    ...jest.requireActual('../../helpers/basketHelper.js'),
+    createShopperBasketsClient: jest.fn()
+}))
 
 let mockPayments = jest.fn()
 
@@ -138,6 +145,63 @@ describe('payments controller', () => {
         }))
 
         orderHelper.createOrderUsingOrderNo.mockResolvedValue({orderNo: '123'})
+    })
+
+    it.each([
+        {title: 'Invalid Payment Method Id', detail: 'CREDIT_CARD ()'},
+        {basketId: 'testBasket', paymentInstruments: []}
+    ])(
+        'does not create an order or authorize after SFCC instrument creation fails: %j',
+        async (response) => {
+            createShopperBasketsClient.mockReturnValue({
+                addPaymentInstrumentToBasket: jest.fn().mockResolvedValue(response)
+            })
+            res.locals.adyen.basketService = new BasketService(res.locals.adyen, res)
+
+            await sendPayments(req, res, next)
+
+            expect(orderHelper.createOrderUsingOrderNo).not.toHaveBeenCalled()
+            expect(mockPayments).not.toHaveBeenCalled()
+            expect(next).toHaveBeenCalledWith(expect.any(AdyenError))
+            expect(paymentsHelper.revertCheckoutState).toHaveBeenCalled()
+            expect(res.locals.adyen.basket).toBe(mockBasket)
+        }
+    )
+
+    it('authorizes a brandless scheme only after adding an AdyenComponent instrument', async () => {
+        const addInstrument = jest.fn().mockResolvedValue({
+            basketId: 'testBasket',
+            paymentInstruments: [
+                {paymentInstrumentId: 'pi_new', paymentMethodId: 'AdyenComponent', amount: 10}
+            ]
+        })
+        createShopperBasketsClient.mockReturnValue({addPaymentInstrumentToBasket: addInstrument})
+        res.locals.adyen.basketService = new BasketService(res.locals.adyen, res)
+        mockPayments.mockResolvedValue({
+            resultCode: RESULT_CODES.AUTHORISED,
+            pspReference: 'psp123'
+        })
+
+        await sendPayments(req, res, next)
+
+        expect(addInstrument).toHaveBeenCalledWith(
+            expect.objectContaining({
+                body: expect.objectContaining({
+                    paymentMethodId: 'AdyenComponent',
+                    paymentCard: {cardType: 'scheme'},
+                    c_paymentMethodType: 'scheme'
+                })
+            })
+        )
+        expect(orderHelper.createOrderUsingOrderNo).toHaveBeenCalled()
+        expect(mockPayments).toHaveBeenCalled()
+        expect(addInstrument.mock.invocationCallOrder[0]).toBeLessThan(
+            orderHelper.createOrderUsingOrderNo.mock.invocationCallOrder[0]
+        )
+        expect(orderHelper.createOrderUsingOrderNo.mock.invocationCallOrder[0]).toBeLessThan(
+            mockPayments.mock.invocationCallOrder[0]
+        )
+        expect(next).toHaveBeenCalledWith()
     })
 
     it('standard payment (scheme): pre-creates order and skips basket update on AUTHORISED', async () => {

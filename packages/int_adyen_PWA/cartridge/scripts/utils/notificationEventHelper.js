@@ -98,7 +98,7 @@ function isWebhookSuccessful(customObj) {
  * @param {dw.order.Order} order - The order object
  * @param {Object} customObj - The custom object containing Adyen event log
  * @param {string} transactionType - The transaction type where the value is one of TYPE_AUTH, TYPE_AUTH_REVERSAL, TYPE_CAPTURE or TYPE_CREDIT.
- * @returns {boolean} - True if any Adyen instrument was found
+ * @returns {boolean} - True if a usable payment transaction was updated
  */
 function updatePaymentTransaction(order, customObj, transactionType) {
     const paymentInstruments = order.getPaymentInstruments().toArray();
@@ -106,8 +106,8 @@ function updatePaymentTransaction(order, customObj, transactionType) {
     const applyUpdate = (pi) => {
         const paymentMethod = PaymentMgr.getPaymentMethod(pi.getPaymentMethod());
         const processor = paymentMethod ? paymentMethod.getPaymentProcessor() : null;
-        if (!processor) {
-            return;
+        if (!processor || !pi.paymentTransaction) {
+            return false;
         }
         const amount = new Money(customObj.custom.value, customObj.custom.currency);
         const divideBy = getDivisorForCurrency(amount);
@@ -121,6 +121,7 @@ function updatePaymentTransaction(order, customObj, transactionType) {
             pi.paymentTransaction.setAccountID(customObj.custom.merchantAccountCode);
             pi.paymentTransaction.custom.notification_data = customObj.custom.log;
         });
+        return true;
     };
 
     const matched = paymentInstruments.filter(
@@ -128,8 +129,8 @@ function updatePaymentTransaction(order, customObj, transactionType) {
     );
 
     if (matched.length) {
-        matched.forEach(applyUpdate);
-        return true;
+        const updates = matched.map(applyUpdate);
+        return updates.some((updated) => updated);
     }
 
     // Fallback: the /payments/details response was dropped (e.g. shopper closed the redirect
@@ -138,8 +139,7 @@ function updatePaymentTransaction(order, customObj, transactionType) {
         (pi) => pi.custom.paymentMethodType !== 'giftcard'
     );
     if (fallbackPi) {
-        applyUpdate(fallbackPi);
-        return true;
+        return applyUpdate(fallbackPi);
     }
     return false;
 }

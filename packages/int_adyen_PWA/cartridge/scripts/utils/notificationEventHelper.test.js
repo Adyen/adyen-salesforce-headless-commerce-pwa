@@ -264,8 +264,13 @@ describe('notificationEventHelper', () => {
 
             const result = updatePaymentTransaction(order, customObj, PaymentTransaction.TYPE_AUTH);
 
-            expect(result).toBe(true);
+            expect(result).toBe(false);
             expect(pi.paymentTransaction.setTransactionID).not.toHaveBeenCalled();
+        });
+
+        it('returns false for an instrument without a payment transaction', () => {
+            const pi = makePaymentInstrument({paymentTransaction: null});
+            expect(updatePaymentTransaction(makeOrder([pi]), customObjWith(), PaymentTransaction.TYPE_AUTH)).toBe(false);
         });
     });
 });

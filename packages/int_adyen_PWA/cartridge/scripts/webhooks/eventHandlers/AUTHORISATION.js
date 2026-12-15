@@ -53,6 +53,15 @@ function handleFailedOrderRecovery(order, amountPaid, totalAmount) {
  * @returns {boolean} True if order was successfully placed
  */
 function handleSuccessfulAuthorisation(order, result) {
+    const hasUsableTransaction = order.getPaymentInstruments().toArray().some(
+        (pi) => pi.paymentTransaction &&
+            pi.paymentTransaction.paymentProcessor &&
+            pi.paymentTransaction.transactionID,
+    );
+    if (!hasUsableTransaction) {
+        AdyenLogs.error_log(`Cannot place order ${order.orderNo}: no usable payment transaction.`);
+        return false;
+    }
     const placeOrderResult = placeOrder(order);
     if (!placeOrderResult.error) {
         Transaction.wrap(function () {
@@ -143,6 +152,11 @@ function populateTerminalOrderFields(order, additionalData) {
 function handle({order, customObj, result, totalAmount}) {
     AdyenLogs.info_log(`AUTHORIZATION webhook handler called for order ${order.orderNo}`);
     if (isWebhookSuccessful(customObj)) {
+        // Persist authorization before any order status changes, including failed-order recovery.
+        if (!updatePaymentTransaction(order, customObj, PaymentTransaction.TYPE_AUTH)) {
+            AdyenLogs.error_log(`Cannot authorize order ${order.orderNo}: no usable payment instrument or transaction.`);
+            return {success: false, isAdyenPayment: true};
+        }
         const amountPaid = parseFloat(customObj.custom.value);
         const webhookData = JSON.parse(customObj.custom.log);
         const fraudResultType = webhookData?.additionalData?.fraudResultType;
@@ -158,7 +172,6 @@ function handle({order, customObj, result, totalAmount}) {
             handleFailedOrderRecovery(order, amountPaid, totalAmount);
             handleSuccessfulAuthorisation(order, result);
         }
-        updatePaymentTransaction(order, customObj, PaymentTransaction.TYPE_AUTH)
         AdyenLogs.info_log(`Payment transaction updated for order ${order.orderNo}`);
         populateTerminalOrderFields(order, webhookData?.additionalData);
         return {success: true, isAdyenPayment: true};
