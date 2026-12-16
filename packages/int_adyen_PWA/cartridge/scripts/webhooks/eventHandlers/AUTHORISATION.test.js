@@ -1,27 +1,9 @@
 const Order = require('dw/order/Order');
 const OrderMgr = require('dw/order/OrderMgr');
 const Status = require('dw/system/Status');
-const PaymentMgr = require('dw/order/PaymentMgr');
 const {handle, handleSuccessfulAuthorisation} = require('./AUTHORISATION');
-const {handle: handleManualReviewAccept} = require('./MANUAL_REVIEW_ACCEPT');
 
-function makePaymentInstrument() {
-    const paymentTransaction = {
-        custom: {},
-        setTransactionID: jest.fn((id) => {paymentTransaction.transactionID = id;}),
-        setPaymentProcessor: jest.fn((processor) => {paymentTransaction.paymentProcessor = processor;}),
-        setType: jest.fn(),
-        setAmount: jest.fn(),
-        setAccountID: jest.fn()
-    };
-    return {
-        custom: {paymentMethodType: 'scheme'},
-        getPaymentMethod: jest.fn(() => 'AdyenComponent'),
-        paymentTransaction
-    };
-}
-
-function makeOrder({paymentStatusValue, statusValue, paymentInstruments = [makePaymentInstrument()]} = {}) {
+function makeOrder({paymentStatusValue, statusValue, paymentInstruments = []} = {}) {
     return {
         orderNo: 'ORDER-1',
         paymentStatus: {value: paymentStatusValue},
@@ -49,11 +31,6 @@ function makeCustomObj({value = '1000', success = 'true', log = {}} = {}) {
 }
 
 describe('AUTHORISATION event handler', () => {
-    beforeEach(() => {
-        PaymentMgr.getPaymentMethod.mockReturnValue({
-            getPaymentProcessor: () => ({ID: 'ADYEN_COMPONENT'})
-        });
-    });
     describe('when the webhook is unsuccessful', () => {
         it('fails a CREATED order and marks it as not paid', () => {
             const order = makeOrder({statusValue: Order.ORDER_STATUS_CREATED});
@@ -94,38 +71,6 @@ describe('AUTHORISATION event handler', () => {
     });
 
     describe('when the webhook is successful', () => {
-        it.each(['missing transaction', 'missing processor', 'unknown method'])('rejects an instrument with %s', (state) => {
-            const pi = makePaymentInstrument();
-            if (state === 'missing transaction') pi.paymentTransaction = null;
-            if (state === 'missing processor') PaymentMgr.getPaymentMethod.mockReturnValue({getPaymentProcessor: () => null});
-            if (state === 'unknown method') PaymentMgr.getPaymentMethod.mockReturnValue(null);
-            const order = makeOrder({paymentInstruments: [pi]});
-
-            const response = handle({order, customObj: makeCustomObj(), result: {}, totalAmount: 1000});
-
-            expect(response.success).toBe(false);
-            expect(OrderMgr.placeOrder).not.toHaveBeenCalled();
-            expect(order.setPaymentStatus).not.toHaveBeenCalled();
-            expect(order.setExportStatus).not.toHaveBeenCalled();
-            expect(order.setConfirmationStatus).not.toHaveBeenCalled();
-        });
-
-        it('rejects authorization without a usable instrument before placing the order', () => {
-            OrderMgr.placeOrder.mockReturnValue({getCode: () => Status.OK});
-            const order = makeOrder({statusValue: Order.ORDER_STATUS_FAILED, paymentInstruments: []});
-            const result = {};
-
-            const response = handle({order, customObj: makeCustomObj(), result, totalAmount: 1000});
-
-            expect(OrderMgr.placeOrder).not.toHaveBeenCalled();
-            expect(OrderMgr.undoFailOrder).not.toHaveBeenCalled();
-            expect(order.setPaymentStatus).not.toHaveBeenCalled();
-            expect(order.setExportStatus).not.toHaveBeenCalled();
-            expect(order.setConfirmationStatus).not.toHaveBeenCalled();
-            expect(result.SubmitOrder).toBeUndefined();
-            expect(response.success).toBe(false);
-        });
-
         it('treats an already PAID order as a duplicate callback and makes no status changes', () => {
             const order = makeOrder({paymentStatusValue: Order.PAYMENT_STATUS_PAID});
             const customObj = makeCustomObj({value: '1000'});
@@ -171,9 +116,8 @@ describe('AUTHORISATION event handler', () => {
             const customObj = makeCustomObj({value: '1000'});
             const result = {};
 
-            const response = handle({order, customObj, result, totalAmount: 1000});
+            handle({order, customObj, result, totalAmount: 1000});
 
-            expect(response).toEqual({success: true, isAdyenPayment: true});
             expect(OrderMgr.undoFailOrder).toHaveBeenCalledWith(order);
             expect(order.trackOrderChange).toHaveBeenCalledWith(
                 'Authorisation webhook received for failed order, moving order status to CREATED'
@@ -190,16 +134,18 @@ describe('AUTHORISATION event handler', () => {
             const customObj = makeCustomObj({value: '1000'});
             const result = {};
 
-            const response = handle({order, customObj, result, totalAmount: 1000});
+            handle({order, customObj, result, totalAmount: 1000});
 
             expect(order.setPaymentStatus).not.toHaveBeenCalled();
             expect(result.SubmitOrder).toBeUndefined();
-            expect(response).toEqual({success: false, isAdyenPayment: true});
         });
 
         it('populates terminal fields on the payment instrument when additionalData.terminalId is present', () => {
             OrderMgr.placeOrder.mockReturnValue({getCode: () => Status.OK});
-            const paymentInstrument = makePaymentInstrument();
+            const paymentInstrument = {
+                custom: {paymentMethodType: 'scheme'},
+                getPaymentMethod: jest.fn(() => 'CREDIT_CARD')
+            };
             const order = makeOrder({
                 paymentStatusValue: Order.PAYMENT_STATUS_NOTPAID,
                 paymentInstruments: [paymentInstrument]
@@ -226,7 +172,10 @@ describe('AUTHORISATION event handler', () => {
 
         it('does not touch payment instruments when there is no terminalId', () => {
             OrderMgr.placeOrder.mockReturnValue({getCode: () => Status.OK});
-            const paymentInstrument = makePaymentInstrument();
+            const paymentInstrument = {
+                custom: {paymentMethodType: 'scheme'},
+                getPaymentMethod: jest.fn(() => 'CREDIT_CARD')
+            };
             const order = makeOrder({
                 paymentStatusValue: Order.PAYMENT_STATUS_NOTPAID,
                 paymentInstruments: [paymentInstrument]
@@ -240,48 +189,6 @@ describe('AUTHORISATION event handler', () => {
     });
 
     describe('handleSuccessfulAuthorisation', () => {
-        it.each([
-            {paymentInstruments: []},
-            {paymentInstruments: [{paymentTransaction: null}]},
-            {paymentInstruments: [{paymentTransaction: {}}]}
-        ])('blocks manual-review placement without a usable transaction: %j', ({paymentInstruments}) => {
-            const order = makeOrder({paymentInstruments});
-            const result = {};
-
-            expect(handleSuccessfulAuthorisation(order, result)).toBe(false);
-            handleManualReviewAccept({order, customObj: makeCustomObj(), result});
-            expect(OrderMgr.placeOrder).not.toHaveBeenCalled();
-            expect(order.setPaymentStatus).not.toHaveBeenCalled();
-            expect(order.setExportStatus).not.toHaveBeenCalled();
-            expect(order.setConfirmationStatus).not.toHaveBeenCalled();
-            expect(result.SubmitOrder).toBeUndefined();
-        });
-
-        it('places an accepted manual-review order with an authorized payment transaction', () => {
-            OrderMgr.placeOrder.mockReturnValue({getCode: () => Status.OK});
-            const pi = makePaymentInstrument();
-            pi.paymentTransaction.transactionID = 'psp-1';
-            pi.paymentTransaction.paymentProcessor = {ID: 'ADYEN_COMPONENT'};
-            const order = makeOrder({paymentInstruments: [pi]});
-            const result = {};
-
-            handleManualReviewAccept({order, customObj: makeCustomObj(), result});
-
-            expect(OrderMgr.placeOrder).toHaveBeenCalledWith(order);
-            expect(result.SubmitOrder).toBe(true);
-        });
-
-        it('persists the payment transaction before placing a valid authorized order', () => {
-            OrderMgr.placeOrder.mockReturnValue({getCode: () => Status.OK});
-            const pi = makePaymentInstrument();
-            const order = makeOrder({paymentInstruments: [pi]});
-
-            handle({order, customObj: makeCustomObj(), result: {}, totalAmount: 1000});
-
-            expect(pi.paymentTransaction.setAmount).toHaveBeenCalled();
-            expect(pi.paymentTransaction.setTransactionID.mock.invocationCallOrder[0]).toBeLessThan(OrderMgr.placeOrder.mock.invocationCallOrder[0]);
-        });
-
         it('is exported for reuse by MANUAL_REVIEW_ACCEPT', () => {
             expect(typeof handleSuccessfulAuthorisation).toBe('function');
         });

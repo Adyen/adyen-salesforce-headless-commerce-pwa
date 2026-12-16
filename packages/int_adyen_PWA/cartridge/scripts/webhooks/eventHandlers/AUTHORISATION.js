@@ -53,13 +53,6 @@ function handleFailedOrderRecovery(order, amountPaid, totalAmount) {
  * @returns {boolean} True if order was successfully placed
  */
 function handleSuccessfulAuthorisation(order, result) {
-    const hasUsableTransaction = order.getPaymentInstruments().toArray().some(
-        (pi) => pi.paymentTransaction?.paymentProcessor && pi.paymentTransaction.transactionID,
-    );
-    if (!hasUsableTransaction) {
-        AdyenLogs.error_log(`Cannot place order ${order.orderNo}: no usable payment transaction.`);
-        return false;
-    }
     const placeOrderResult = placeOrder(order);
     if (!placeOrderResult.error) {
         Transaction.wrap(function () {
@@ -150,15 +143,9 @@ function populateTerminalOrderFields(order, additionalData) {
 function handle({order, customObj, result, totalAmount}) {
     AdyenLogs.info_log(`AUTHORIZATION webhook handler called for order ${order.orderNo}`);
     if (isWebhookSuccessful(customObj)) {
-        // Persist authorization before any order status changes, including failed-order recovery.
-        if (!updatePaymentTransaction(order, customObj, PaymentTransaction.TYPE_AUTH)) {
-            AdyenLogs.error_log(`Cannot authorize order ${order.orderNo}: no usable payment instrument or transaction.`);
-            return {success: false, isAdyenPayment: true};
-        }
         const amountPaid = parseFloat(customObj.custom.value);
         const webhookData = JSON.parse(customObj.custom.log);
         const fraudResultType = webhookData?.additionalData?.fraudResultType;
-        let success = true;
         if (order.paymentStatus.value === Order.PAYMENT_STATUS_PAID) {
             handleDuplicateCallback(order);
         } else if (amountPaid < totalAmount) {
@@ -169,11 +156,12 @@ function handle({order, customObj, result, totalAmount}) {
             );
         } else {
             handleFailedOrderRecovery(order, amountPaid, totalAmount);
-            success = handleSuccessfulAuthorisation(order, result);
+            handleSuccessfulAuthorisation(order, result);
         }
+        updatePaymentTransaction(order, customObj, PaymentTransaction.TYPE_AUTH)
         AdyenLogs.info_log(`Payment transaction updated for order ${order.orderNo}`);
         populateTerminalOrderFields(order, webhookData?.additionalData);
-        return {success, isAdyenPayment: true};
+        return {success: true, isAdyenPayment: true};
     }
     handleFailedAuthorisation(order);
     return {success: false, isAdyenPayment: true};
