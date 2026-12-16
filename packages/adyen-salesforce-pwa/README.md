@@ -31,9 +31,8 @@ Available payment methods and features can be found on [Adyen Docs](https://docs
 > `c_paymentMethodType: scheme`. This does not change the Adyen card payment.
 
 Test a card submission without `brand` or `srcScheme` and verify that the SFCC order
-has a payment instrument and an authorization transaction before it is placed,
-marked paid, or made ready for export. If SFCC rejects instrument creation, checkout
-must stop before creating an order or calling Adyen `/payments`.
+has an `AdyenComponent` payment instrument. If SFCC rejects instrument creation,
+checkout stops before creating an order or calling Adyen `/payments`.
 
 ## Merchant-provided device fingerprints
 
