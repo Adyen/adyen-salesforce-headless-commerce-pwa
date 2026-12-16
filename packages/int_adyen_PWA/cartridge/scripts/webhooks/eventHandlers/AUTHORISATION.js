@@ -158,6 +158,7 @@ function handle({order, customObj, result, totalAmount}) {
         const amountPaid = parseFloat(customObj.custom.value);
         const webhookData = JSON.parse(customObj.custom.log);
         const fraudResultType = webhookData?.additionalData?.fraudResultType;
+        let success = true;
         if (order.paymentStatus.value === Order.PAYMENT_STATUS_PAID) {
             handleDuplicateCallback(order);
         } else if (amountPaid < totalAmount) {
@@ -168,11 +169,11 @@ function handle({order, customObj, result, totalAmount}) {
             );
         } else {
             handleFailedOrderRecovery(order, amountPaid, totalAmount);
-            handleSuccessfulAuthorisation(order, result);
+            success = handleSuccessfulAuthorisation(order, result);
         }
         AdyenLogs.info_log(`Payment transaction updated for order ${order.orderNo}`);
         populateTerminalOrderFields(order, webhookData?.additionalData);
-        return {success: true, isAdyenPayment: true};
+        return {success, isAdyenPayment: true};
     }
     handleFailedAuthorisation(order);
     return {success: false, isAdyenPayment: true};

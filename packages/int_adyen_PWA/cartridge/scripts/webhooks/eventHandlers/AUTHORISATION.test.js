@@ -171,8 +171,9 @@ describe('AUTHORISATION event handler', () => {
             const customObj = makeCustomObj({value: '1000'});
             const result = {};
 
-            handle({order, customObj, result, totalAmount: 1000});
+            const response = handle({order, customObj, result, totalAmount: 1000});
 
+            expect(response).toEqual({success: true, isAdyenPayment: true});
             expect(OrderMgr.undoFailOrder).toHaveBeenCalledWith(order);
             expect(order.trackOrderChange).toHaveBeenCalledWith(
                 'Authorisation webhook received for failed order, moving order status to CREATED'
@@ -189,10 +190,11 @@ describe('AUTHORISATION event handler', () => {
             const customObj = makeCustomObj({value: '1000'});
             const result = {};
 
-            handle({order, customObj, result, totalAmount: 1000});
+            const response = handle({order, customObj, result, totalAmount: 1000});
 
             expect(order.setPaymentStatus).not.toHaveBeenCalled();
             expect(result.SubmitOrder).toBeUndefined();
+            expect(response).toEqual({success: false, isAdyenPayment: true});
         });
 
         it('populates terminal fields on the payment instrument when additionalData.terminalId is present', () => {
