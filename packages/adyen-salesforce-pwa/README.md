@@ -22,6 +22,18 @@ Adyen Payments Composable Storefront Integration for B2C Commerce depends on:
 For set-up, installation, and Go-Live instructions, refer to [Adyen Docs](https://docs.adyen.com/plugins/salesforce-commerce-cloud/composable-storefront).
 Available payment methods and features can be found on [Adyen Docs](https://docs.adyen.com/plugins/salesforce-commerce-cloud).
 
+## Test your integration
+
+> **Note:** Some card payments appear under the SFCC `AdyenComponent` payment method
+> instead of `CREDIT_CARD`. Adyen Web can submit a valid `scheme` payment without a
+> resolved card brand. When no supported SFCC card type can be resolved from `brand`
+> or `srcScheme`, the integration uses `AdyenComponent` with card type `scheme` and
+> `c_paymentMethodType: scheme`. This does not change the Adyen card payment.
+
+Test a card submission without `brand` or `srcScheme` and verify that the SFCC order
+has an `AdyenComponent` payment instrument. If SFCC rejects instrument creation,
+checkout stops before creating an order or calling Adyen `/payments`.
+
 ## Merchant-provided device fingerprints
 
 Adyen Web includes Risk SDK data in payment requests automatically. If your storefront separately
