@@ -1,0 +1,60 @@
+diff --git a/lib/commonjs/parse.js b/lib/commonjs/parse.js
+index 708de6704271bdc8d3c1e2a0b98800231a7a948d..e72c01d4a95ffc28957c4cc0ad5b5d26b5430789 100644
+--- a/lib/commonjs/parse.js
++++ b/lib/commonjs/parse.js
+@@ -2,7 +2,7 @@
+ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.parse = exports.isTraversal = void 0;
+ var types_1 = require("./types");
+-var reName = /^[^\\#]?(?:\\(?:[\da-f]{1,6}\s?|.)|[\w\-\u00b0-\uFFFF])+/;
++var reName = /^[^\\#{}@]?(?:\\(?:[\da-f]{1,6}\s?|.)|[\w\-\u00b0-\uFFFF])+/;
+ var reEscape = /\\([\da-f]{1,6}\s?|(\s)|.)/gi;
+ var actionTypes = new Map([
+     [126 /* Tilde */, types_1.AttributeAction.Element],
+diff --git a/lib/commonjs/stringify.js b/lib/commonjs/stringify.js
+index 158b180aafe50bd1b14b5fa37b7593b3f301a7ac..1ed63002fada9e176bbd6de0d8e824e364beef4f 100644
+--- a/lib/commonjs/stringify.js
++++ b/lib/commonjs/stringify.js
+@@ -28,6 +28,13 @@ var charsToEscapeInName = new Set(__spreadArray(__spreadArray([], pseudoValChars
+     "]",
+     " ",
+     ".",
++    "=",
++    "&",
++    "?",
++    "@",
++    "`",
++    "{",
++    "}",
+ ], false).map(function (c) { return c.charCodeAt(0); }));
+ /**
+  * Turns `selector` back into a string.
+diff --git a/lib/es/parse.js b/lib/es/parse.js
+index fe6ea9a4d5b920eb0e3967e1c8eea7a3672dfa48..d068e23c72a5ad5f9988ffc7a4e69738b6523cea 100644
+--- a/lib/es/parse.js
++++ b/lib/es/parse.js
+@@ -1,5 +1,5 @@
+ import { SelectorType, AttributeAction, } from "./types";
+-const reName = /^[^\\#]?(?:\\(?:[\da-f]{1,6}\s?|.)|[\w\-\u00b0-\uFFFF])+/;
++const reName = /^[^\\#{}@]?(?:\\(?:[\da-f]{1,6}\s?|.)|[\w\-\u00b0-\uFFFF])+/;
+ const reEscape = /\\([\da-f]{1,6}\s?|(\s)|.)/gi;
+ const actionTypes = new Map([
+     [126 /* Tilde */, AttributeAction.Element],
+diff --git a/lib/es/stringify.js b/lib/es/stringify.js
+index 5f3b8ef9f415b10dc72c4c7b98ed87d3a2279d30..d2cbac48459200079cab496df73471c26822c449 100644
+--- a/lib/es/stringify.js
++++ b/lib/es/stringify.js
+@@ -17,6 +17,13 @@ const charsToEscapeInName = new Set([
+     "]",
+     " ",
+     ".",
++    "=",
++    "&",
++    "?",
++    "@",
++    "`",
++    "{",
++    "}",
+ ].map((c) => c.charCodeAt(0)));
+ /**
+  * Turns `selector` back into a string.

@@ -1,0 +1,108 @@
+diff --git a/lib/helpers.js b/lib/helpers.js
+index e823a924dfec8808708c8323a60a2fa54dc7a449..5c99056cefc982f7b8a19cd3fcc91bb7c46246fb 100644
+--- a/lib/helpers.js
++++ b/lib/helpers.js
+@@ -9,29 +9,24 @@ var domhandler_1 = require("domhandler");
+  * @returns Remaining nodes that aren't subtrees of each other.
+  */
+ function removeSubsets(nodes) {
+-    var idx = nodes.length;
+-    /*
+-     * Check if each node (or one of its ancestors) is already contained in the
+-     * array.
+-     */
+-    while (--idx >= 0) {
+-        var node = nodes[idx];
+-        /*
+-         * Remove the node if it is not unique.
+-         * We are going through the array from the end, so we only
+-         * have to check nodes that preceed the node under consideration in the array.
+-         */
+-        if (idx > 0 && nodes.lastIndexOf(node, idx - 1) >= 0) {
+-            nodes.splice(idx, 1);
+-            continue;
++    // Backport of domutils 4.1.0 (GHSA-42h4-gpjh-8xhf): set lookups instead of quadratic scans.
++    var members = new Set(nodes);
++    var known = new Map();
++    var kept = 0;
++    members.forEach(function (node) {
++        var ancestor = node.parent;
++        while (ancestor && !members.has(ancestor) && !known.has(ancestor)) {
++            ancestor = ancestor.parent;
+         }
+-        for (var ancestor = node.parent; ancestor; ancestor = ancestor.parent) {
+-            if (nodes.includes(ancestor)) {
+-                nodes.splice(idx, 1);
+-                break;
+-            }
++        var contained = !!ancestor &&
++            (members.has(ancestor) || known.get(ancestor) === true);
++        for (var walked = node.parent; walked && walked !== ancestor; walked = walked.parent) {
++            known.set(walked, contained);
+         }
+-    }
++        if (!contained)
++            nodes[kept++] = node;
++    });
++    nodes.length = kept;
+     return nodes;
+ }
+ exports.removeSubsets = removeSubsets;
+@@ -67,27 +62,29 @@ function compareDocumentPosition(nodeA, nodeB) {
+         return 0;
+     }
+     var current = (0, domhandler_1.hasChildren)(nodeA) ? nodeA : nodeA.parent;
++    // Backport of domutils 4.1.0 (GHSA-pvqx-4ghw-x6gp): build chains leaf to root in linear time.
+     while (current) {
+-        aParents.unshift(current);
++        aParents.push(current);
+         current = current.parent;
+     }
+     current = (0, domhandler_1.hasChildren)(nodeB) ? nodeB : nodeB.parent;
+     while (current) {
+-        bParents.unshift(current);
++        bParents.push(current);
+         current = current.parent;
+     }
+-    var maxIdx = Math.min(aParents.length, bParents.length);
+-    var idx = 0;
+-    while (idx < maxIdx && aParents[idx] === bParents[idx]) {
+-        idx++;
++    var a = aParents.length - 1;
++    var b = bParents.length - 1;
++    while (a >= 0 && b >= 0 && aParents[a] === bParents[b]) {
++        a--;
++        b--;
+     }
+-    if (idx === 0) {
++    if (a === aParents.length - 1) {
+         return 1 /* DISCONNECTED */;
+     }
+-    var sharedParent = aParents[idx - 1];
++    var sharedParent = aParents[a + 1];
+     var siblings = sharedParent.children;
+-    var aSibling = aParents[idx];
+-    var bSibling = bParents[idx];
++    var aSibling = a >= 0 ? aParents[a] : undefined;
++    var bSibling = b >= 0 ? bParents[b] : undefined;
+     if (siblings.indexOf(aSibling) > siblings.indexOf(bSibling)) {
+         if (sharedParent === nodeB) {
+             return 4 /* FOLLOWING */ | 16 /* CONTAINED_BY */;
+@@ -109,7 +106,16 @@ exports.compareDocumentPosition = compareDocumentPosition;
+  * @returns Collection of unique nodes, sorted in document order.
+  */
+ function uniqueSort(nodes) {
+-    nodes = nodes.filter(function (node, i, arr) { return !arr.includes(node, i + 1); });
++    // Keeps the last occurrence of each node, as the original filter did, in linear time.
++    var seen = new Set();
++    var unique = [];
++    for (var i = nodes.length - 1; i >= 0; i--) {
++        if (!(i in nodes) || seen.has(nodes[i]))
++            continue;
++        seen.add(nodes[i]);
++        unique.push(nodes[i]);
++    }
++    nodes = unique.reverse();
+     nodes.sort(function (a, b) {
+         var relative = compareDocumentPosition(a, b);
+         if (relative & 2 /* PRECEDING */) {
