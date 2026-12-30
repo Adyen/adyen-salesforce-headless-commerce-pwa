@@ -15,16 +15,24 @@ export const getApplePaymentMethodConfig = (paymentMethodsResponse) => {
     return applePayPaymentMethod?.configuration || null
 }
 
+// Any Apple Pay address line can hold the street, unit or company, so keep them all together.
+const getStreet = (addressLines) =>
+    addressLines?.length
+        ? addressLines
+              .map((line) => line?.trim())
+              .filter(Boolean)
+              .join(' ')
+        : undefined
+
 export const getCustomerShippingDetails = (shippingContact) => {
     return {
         deliveryAddress: {
             city: shippingContact.locality,
             country: shippingContact.countryCode,
-            houseNumberOrName:
-                shippingContact.addressLines?.length > 1 ? shippingContact.addressLines[1] : '',
+            houseNumberOrName: '',
             postalCode: shippingContact.postalCode,
             stateOrProvince: shippingContact.administrativeArea,
-            street: shippingContact.addressLines?.[0]
+            street: getStreet(shippingContact.addressLines)
         },
         profile: {
             firstName: shippingContact.givenName,
@@ -40,11 +48,10 @@ export const getCustomerBillingDetails = (billingContact) => {
         billingAddress: {
             city: billingContact.locality,
             country: billingContact.countryCode,
-            houseNumberOrName:
-                billingContact?.addressLines?.length > 1 ? billingContact.addressLines[1] : '',
+            houseNumberOrName: '',
             postalCode: billingContact.postalCode,
             stateOrProvince: billingContact.administrativeArea,
-            street: billingContact.addressLines?.[0]
+            street: getStreet(billingContact.addressLines)
         }
     }
 }
