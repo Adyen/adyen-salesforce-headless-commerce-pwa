@@ -31,6 +31,15 @@ export function formatPayPalDeliveryAddress(paypalShippingAddress) {
 }
 
 /**
+ * Splits a person's full name into words, without extra spaces.
+ * @param {object} person - The object with the person's `firstName` and `lastName`
+ * @returns {string[]} The words of the name, empty when there is no name
+ */
+function getNameParts(person) {
+    return `${person?.firstName || ''} ${person?.lastName || ''}`.split(/\s+/).filter(Boolean)
+}
+
+/**
  * Gets the recipient's name from the PayPal delivery address.
  * PayPal returns the full name in one field, which Adyen Web passes on as `firstName`.
  * The first word is used as the first name and the rest as the last name.
@@ -39,14 +48,10 @@ export function formatPayPalDeliveryAddress(paypalShippingAddress) {
  * @returns {object|null} The recipient's name, or null when there is none or it is the payer's name
  */
 function getPayPalRecipient(deliveryAddress, profile) {
-    const nameParts = [deliveryAddress?.firstName, deliveryAddress?.lastName]
-        .filter(Boolean)
-        .join(' ')
-        .split(/\s+/)
-        .filter(Boolean)
+    const nameParts = getNameParts(deliveryAddress)
     const fullName = nameParts.join(' ')
 
-    if (!fullName || fullName === `${profile.firstName} ${profile.lastName}`) {
+    if (!fullName || fullName === getNameParts(profile).join(' ')) {
         return null
     }
 
