@@ -185,7 +185,10 @@ describe('Apple Pay address lines', () => {
         [['123 Main St'], '123 Main St'],
         [['123 Main St', 'Apt 2'], '123 Main St Apt 2'],
         [['Acme Inc', '123 Main St', 'Apt 2'], 'Acme Inc 123 Main St Apt 2'],
+        [['  123 Main St  ', '  Apt 2  '], '123 Main St Apt 2'],
+        [['  123 Main St  '], '123 Main St'],
         [['', '123 Main St', ' '], '123 Main St'],
+        [[null, '123 Main St'], '123 Main St'],
         [['', ''], ''],
         [[], undefined]
     ])('sends %j as one street', (addressLines, street) => {

@@ -17,9 +17,12 @@ export const getApplePaymentMethodConfig = (paymentMethodsResponse) => {
 
 // Any Apple Pay address line can hold the street, unit or company, so keep them all together.
 const getStreet = (addressLines) =>
-    addressLines?.length > 1
-        ? addressLines.filter((line) => line?.trim()).join(' ')
-        : addressLines?.[0]
+    addressLines?.length
+        ? addressLines
+              .map((line) => line?.trim())
+              .filter(Boolean)
+              .join(' ')
+        : undefined
 
 export const getCustomerShippingDetails = (shippingContact) => {
     return {
