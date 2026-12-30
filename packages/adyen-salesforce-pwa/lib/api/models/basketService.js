@@ -180,6 +180,14 @@ export class BasketService {
      */
     async addShopperData(data) {
         const {basket, customerId} = this.adyenContext
+        // The recipient can be someone other than the payer, e.g. for a gift paid with PayPal
+        const shippingName = data.recipient?.firstName
+            ? data.recipient
+            : {
+                  firstName: data.profile.firstName,
+                  fullName: `${data.profile.firstName} ${data.profile.lastName}`,
+                  lastName: data.profile.lastName
+              }
 
         // Execute updates sequentially to ensure each operates on the latest basket state
         let updatedBasket = await this.shopperBaskets.updateShippingAddressForShipment({
@@ -189,9 +197,9 @@ export class BasketService {
                 countryCode: data.deliveryAddress.country,
                 postalCode: data.deliveryAddress.postalCode,
                 stateCode: data.deliveryAddress.stateOrProvince,
-                firstName: data.profile.firstName,
-                fullName: `${data.profile.firstName} ${data.profile.lastName}`,
-                lastName: data.profile.lastName,
+                firstName: shippingName.firstName,
+                fullName: shippingName.fullName,
+                lastName: shippingName.lastName,
                 phone: data.profile.phone
             },
             parameters: {
