@@ -106,7 +106,8 @@ export function getAdditionalData(basket) {
  */
 const mapToLineItem = (item, currency, taxation, excludeTaxRate, quantity = item.quantity) => {
     // Adyen expects the price and the tax of one item, not of the whole line
-    const taxPerUnit = quantity ? item.tax / quantity : item.tax
+    const tax = item.tax || 0
+    const taxPerUnit = quantity ? tax / quantity : tax
     const unitPrice = getCurrencyValueForApi(item.basePrice, currency)
     const taxAmount = getCurrencyValueForApi(taxPerUnit, currency)
     return {

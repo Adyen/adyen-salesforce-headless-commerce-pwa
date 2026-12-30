@@ -778,6 +778,21 @@ describe('paymentUtils', () => {
             }
         )
 
+        it('should send a tax of 0 for items without a tax', () => {
+            const basket = {
+                currency: 'USD',
+                taxation: 'gross',
+                productItems: [{itemId: 'prod1', basePrice: 10, quantity: 2}],
+                shippingItems: [{itemId: 'ship1', basePrice: 5}],
+                priceAdjustments: [{priceAdjustmentId: 'promo1', basePrice: -3, quantity: 1}]
+            }
+
+            const result = getLineItems(basket)
+
+            expect(result.map((line) => line.taxAmount)).toEqual([0, 0, 0])
+            expect(result.map((line) => line.amountExcludingTax)).toEqual([1000, 500, -300])
+        })
+
         it('should handle empty arrays gracefully', () => {
             const basket = {
                 currency: 'USD',
