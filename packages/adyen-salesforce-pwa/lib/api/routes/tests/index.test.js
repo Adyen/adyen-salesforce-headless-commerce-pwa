@@ -76,5 +76,17 @@ describe('Adyen Endpoints', () => {
             expect(res.status).toHaveBeenCalledWith(404)
             expect(res.json).toHaveBeenCalledWith({errorMessage: 'Error message', error: true})
         })
+
+        test('should tell the client when the payment was refused', () => {
+            const res = {status: jest.fn(() => res), json: jest.fn()}
+
+            ErrorHandler({message: 'Refused', statusCode: 400, paymentRefused: true}, {}, res)
+
+            expect(res.json).toHaveBeenCalledWith({
+                errorMessage: 'Refused',
+                error: true,
+                paymentRefused: true
+            })
+        })
     })
 })

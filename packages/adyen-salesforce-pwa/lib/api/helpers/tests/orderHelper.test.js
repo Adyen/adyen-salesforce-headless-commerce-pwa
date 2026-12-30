@@ -402,6 +402,7 @@ describe('orderHelper', () => {
         it('should fail the order without deleting or reopening baskets when reopenBasket is false', async () => {
             const mockOrder = {
                 orderNo: 'order123',
+                status: ORDER.ORDER_STATUS_CREATED,
                 customerInfo: {customerId: 'customer-abc'}
             }
             mockGetOrder.mockResolvedValue(mockOrder)
@@ -423,27 +424,24 @@ describe('orderHelper', () => {
             expect(result).toBeNull()
         })
 
-        it.each([
-            [ORDER.ORDER_STATUS_CREATED, 1],
-            ['new', 0]
-        ])(
-            'should handle a %s order when reopenBasket is false and onlyIfCreated is true',
-            async (status, updates) => {
+        it.each(['new', 'open', 'completed', 'cancelled', 'failed'])(
+            'should reject a %s order without changing it when reopenBasket is false',
+            async (status) => {
                 mockGetOrder.mockResolvedValue({
                     orderNo: 'order123',
                     status,
                     customerInfo: {customerId: 'customer-abc'}
                 })
-                mockUpdateOrderStatus.mockResolvedValue({})
 
-                const result = await failOrderAndReopenBasket(mockAdyenContext, 'order123', {
-                    reopenBasket: false,
-                    onlyIfCreated: true
+                await expect(
+                    failOrderAndReopenBasket(mockAdyenContext, 'order123', {reopenBasket: false})
+                ).rejects.toMatchObject({
+                    message: ERROR_MESSAGE.ORDER_ALREADY_PLACED,
+                    statusCode: 409
                 })
 
-                expect(mockUpdateOrderStatus).toHaveBeenCalledTimes(updates)
+                expect(mockUpdateOrderStatus).not.toHaveBeenCalled()
                 expect(getCustomerBaskets).not.toHaveBeenCalled()
-                expect(result).toBeNull()
             }
         )
 

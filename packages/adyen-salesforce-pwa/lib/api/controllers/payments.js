@@ -5,6 +5,7 @@ import {AdyenError} from '../models/AdyenError'
 import {
     createCheckoutResponse,
     createPaymentRequestObject,
+    isPaymentRefused,
     revertCheckoutState,
     shouldCreateOrderBeforePayment,
     validateBasketPayments,
@@ -246,6 +247,9 @@ async function sendPayments(req, res, next) {
         })
         if (newBasketId) {
             err.newBasketId = newBasketId
+        }
+        if (!preCreatedOrderNo && isPaymentRefused(err)) {
+            err.paymentRefused = true
         }
         return next(err)
     }

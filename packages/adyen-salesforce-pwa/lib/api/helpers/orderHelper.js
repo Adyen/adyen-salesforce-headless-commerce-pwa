@@ -95,19 +95,18 @@ export async function resolveReopenedBasket({
  * @param {object} adyenContext - The request context from `res.locals.adyen`.
  * @param {string} orderNo - The number of the order to fail.
  * @param {object} [options] - Reopen behaviour.
- * @param {boolean} [options.reopenBasket=true] - When false, the order is simply failed and no
- * basket is deleted or reopened. Used for orders created from a temporary (PDP express) basket,
- * where the shopper's real cart must survive.
+ * @param {boolean} [options.reopenBasket=true] - When false, a created order is simply failed, an
+ * order in any other status is rejected, and no basket is deleted or reopened. Used for orders
+ * created from a temporary (PDP express) basket, where the shopper's real cart must survive.
  * @param {boolean} [options.removeShippingAddress=false] - When true, the shipping address is
  * cleared on the reopened basket, resetting express checkout state.
- * @param {boolean} [options.onlyIfCreated=false] - When true, an order that is no longer in the
- * created status is left alone.
  * @returns {Promise<string|null>} The new basket ID, or null if it could not be resolved.
- * @throws {AdyenError} If the order is not found or does not belong to the customer.
+ * @throws {AdyenError} If the order is not found, does not belong to the customer, or is no longer
+ * created while reopenBasket is false.
  */
 export async function failOrderAndReopenBasket(adyenContext, orderNo, options = {}) {
     Logger.info('failOrderAndReopenBasket', 'start')
-    const {reopenBasket = true, removeShippingAddress = false, onlyIfCreated = false} = options
+    const {reopenBasket = true, removeShippingAddress = false} = options
     const {authorization, customerId, siteId} = adyenContext
     const shopperOrders = createShopperOrderClient(authorization, siteId)
 
@@ -122,12 +121,9 @@ export async function failOrderAndReopenBasket(adyenContext, orderNo, options = 
     if (order?.customerInfo?.customerId !== customerId) {
         throw new AdyenError(ERROR_MESSAGE.INVALID_ORDER, 404)
     }
-    if (!reopenBasket && onlyIfCreated && order.status !== ORDER.ORDER_STATUS_CREATED) {
-        Logger.info(
-            'failOrderAndReopenBasket',
-            `Order ${orderNo} is ${order.status}; skipping fail`
-        )
-        return null
+    if (!reopenBasket && order.status !== ORDER.ORDER_STATUS_CREATED) {
+        // The shopper may already have paid: fail the call so the pay button is not re-mounted.
+        throw new AdyenError(ERROR_MESSAGE.ORDER_ALREADY_PLACED, 409)
     }
     if (reopenBasket) {
         if (order.status !== ORDER.ORDER_STATUS_CREATED) {

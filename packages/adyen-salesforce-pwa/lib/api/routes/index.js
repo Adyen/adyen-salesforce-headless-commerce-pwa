@@ -46,6 +46,9 @@ function ErrorHandler(err, req, res, next) {
     if (err.newBasketId) {
         errorResponse.newBasketId = err.newBasketId
     }
+    if (err.paymentRefused) {
+        errorResponse.paymentRefused = true
+    }
     return res.status(err.statusCode || 500).json(errorResponse)
 }
 

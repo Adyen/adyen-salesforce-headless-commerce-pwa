@@ -81,6 +81,15 @@ const ACTION_CODES = new Set([
 const SUCCESSFUL_CODES = new Set([RESULT_CODES.AUTHORISED, RESULT_CODES.RECEIVED])
 const FAILURE_CODES = new Set([RESULT_CODES.REFUSED, RESULT_CODES.ERROR, RESULT_CODES.CANCELLED])
 
+/**
+ * Tells a payment that Adyen clearly refused from one whose outcome is unknown.
+ * @param {Error} err - The error; its cause is the Adyen response when there was one.
+ * @returns {boolean} True when Adyen answered with a failure result code.
+ */
+export function isPaymentRefused(err) {
+    return FAILURE_CODES.has(err.cause?.resultCode)
+}
+
 export function createCheckoutResponse(response, orderNumber) {
     const {resultCode, action, order} = response
     const merchantReference = response.merchantReference || orderNumber

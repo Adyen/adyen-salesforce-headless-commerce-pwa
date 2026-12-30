@@ -875,6 +875,8 @@ describe('paypal/expressConfig', () => {
                 onPaymentCancel: type === 'pdp' ? jest.fn() : undefined,
                 getBasket: () => ({basketId: 'basket-456'})
             })
+            const refusal = Object.assign(new Error('Refused'), {paymentRefused: true})
+            const shopperCancel = Object.assign(new Error(), {name: 'CANCEL'})
             let mockPaymentCancelExpress
 
             beforeEach(() => {
@@ -899,10 +901,13 @@ describe('paypal/expressConfig', () => {
                 expect(props.navigate).toHaveBeenCalledTimes(1)
             })
 
-            it('should leave the cart of the shopper alone on PDP', async () => {
+            it.each([
+                ['a refusal', refusal],
+                ['a cancel by the shopper', shopperCancel]
+            ])('should leave the cart of the shopper alone on PDP after %s', async (_, error) => {
                 const props = createProps('pdp')
 
-                const result = await onErrorHandler(new Error('Refused'), {}, props)
+                const result = await onErrorHandler(error, {}, props)
 
                 expect(mockPaymentCancelExpress).not.toHaveBeenCalled()
                 expect(props.onPaymentCancel).toHaveBeenCalledTimes(1)
@@ -915,14 +920,24 @@ describe('paypal/expressConfig', () => {
                 mockPaymentCancelExpress.mockRejectedValue(new Error('Invalid basket'))
                 const props = createProps('pdp')
 
-                const result = await onErrorHandler(new Error('Refused'), {}, props)
+                const result = await onErrorHandler(refusal, {}, props)
 
                 expect(props.onPaymentCancel).toHaveBeenCalledTimes(1)
                 expect(result).toEqual({cancelled: true})
             })
 
+            it('should not bring the PDP button back when the payment answer was lost', async () => {
+                const props = createProps('pdp')
+
+                const result = await onErrorHandler(new Error('Failed to fetch'), {}, props)
+
+                expect(props.onPaymentCancel).not.toHaveBeenCalled()
+                expect(mockPaymentCancelExpress).not.toHaveBeenCalled()
+                expect(props.navigate).not.toHaveBeenCalled()
+                expect(result).toEqual({cancelled: false, error: 'Failed to fetch'})
+            })
+
             it('should pass the refusal to onError and let a second PDP try succeed', async () => {
-                const refusal = new Error('Refused')
                 const props = {...createProps('pdp'), onError: [jest.fn()]}
                 const actions = {resolve: jest.fn(), reject: jest.fn()}
                 executeCallbacks.mockImplementation(

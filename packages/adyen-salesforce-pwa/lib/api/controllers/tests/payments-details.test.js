@@ -119,6 +119,31 @@ describe('payments details controller', () => {
     })
 
     it.each([
+        ['a clear refusal', {resultCode: RESULT_CODES.REFUSED}, null, true],
+        ['an answer without a result code', {}, null, undefined],
+        [
+            'a refusal of an order that is already placed',
+            {resultCode: RESULT_CODES.REFUSED},
+            new AdyenError('order already placed', 409),
+            undefined
+        ]
+    ])(
+        'marks the payment as refused only when it is safe: %s',
+        async (_, response, failError, expected) => {
+            mockPaymentsDetails.mockResolvedValue(response)
+            if (failError) {
+                orderHelper.failOrderAndReopenBasket.mockRejectedValue(failError)
+            } else {
+                orderHelper.failOrderAndReopenBasket.mockResolvedValue(null)
+            }
+
+            await sendPaymentDetails(req, res, next)
+
+            expect(next.mock.calls[0][0].paymentRefused).toBe(expected)
+        }
+    )
+
+    it.each([
         ['is refused', () => mockPaymentsDetails.mockResolvedValue({resultCode: 'Refused'})],
         ['throws', () => mockPaymentsDetails.mockRejectedValue(new Error('Network timeout'))]
     ])(
@@ -135,7 +160,7 @@ describe('payments details controller', () => {
             expect(orderHelper.failOrderAndReopenBasket).toHaveBeenCalledWith(
                 res.locals.adyen,
                 '123',
-                {reopenBasket: false, removeShippingAddress: false, onlyIfCreated: true}
+                {reopenBasket: false, removeShippingAddress: false}
             )
             expect(next.mock.calls[0][0].newBasketId).toBeUndefined()
         }

@@ -442,6 +442,11 @@ export const onShippingOptionsChange = async (data, actions, component, props) =
  * @returns {Promise<object>} Object indicating cancellation status
  */
 export const onErrorHandler = async (error, component, props) => {
+    // Only a clear refusal or a cancel by the shopper brings the PDP button back. After a lost answer
+    // the payment may have gone through, and a new try could charge the shopper twice.
+    if (props.type === 'pdp' && !error?.paymentRefused && error?.name !== 'CANCEL') {
+        return {cancelled: false, error: error?.message}
+    }
     try {
         // The PDP flow pays with a temporary basket that is replaced on the next try, and once it is
         // gone the cancel call would hit the shopper's real cart, so there is nothing to cancel.
