@@ -688,7 +688,7 @@ describe('paymentUtils', () => {
                     quantity: 2,
                     description: 'Product 1',
                     amountExcludingTax: 2999,
-                    taxAmount: 240,
+                    taxAmount: 120,
                     taxPercentage: 0.08
                 },
                 {
@@ -750,8 +750,33 @@ describe('paymentUtils', () => {
             const result = getLineItems(basket)
 
             expect(result[0].amountExcludingTax).toBe(Math.round((29.99 - 4.8 / 2) * 100))
-            expect(result[0].taxAmount).toBe(480)
+            expect(result[0].taxAmount).toBe(240)
         })
+
+        it.each([
+            // taxation, basePrice, line tax, quantity, expected net and tax per item, expected line total
+            ['net', 10, 1.6, 2, 1000, 80, 2160],
+            ['gross', 12, 4, 2, 1000, 200, 2400],
+            // tax does not divide by the quantity: gross lines still add up
+            ['gross', 10, 0.05, 2, 997, 3, 2000],
+            // net lines can be off by up to half a cent per item (true total is 1300)
+            ['net', 4, 1, 3, 400, 33, 1299]
+        ])(
+            'should send the tax per item for %s taxation (price %d, tax %d, qty %d)',
+            (taxation, basePrice, tax, quantity, amountExcludingTax, taxAmount, lineTotal) => {
+                const basket = {
+                    currency: 'USD',
+                    taxation,
+                    productItems: [{itemId: 'prod1', basePrice, tax, taxRate: 0.08, quantity}]
+                }
+
+                const [line] = getLineItems(basket)
+
+                expect(line.amountExcludingTax).toBe(amountExcludingTax)
+                expect(line.taxAmount).toBe(taxAmount)
+                expect(line.quantity * (line.amountExcludingTax + line.taxAmount)).toBe(lineTotal)
+            }
+        )
 
         it('should handle empty arrays gracefully', () => {
             const basket = {
