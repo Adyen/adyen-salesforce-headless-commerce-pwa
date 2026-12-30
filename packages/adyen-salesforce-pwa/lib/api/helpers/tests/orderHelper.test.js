@@ -423,6 +423,30 @@ describe('orderHelper', () => {
             expect(result).toBeNull()
         })
 
+        it.each([
+            [ORDER.ORDER_STATUS_CREATED, 1],
+            ['new', 0]
+        ])(
+            'should handle a %s order when reopenBasket is false and onlyIfCreated is true',
+            async (status, updates) => {
+                mockGetOrder.mockResolvedValue({
+                    orderNo: 'order123',
+                    status,
+                    customerInfo: {customerId: 'customer-abc'}
+                })
+                mockUpdateOrderStatus.mockResolvedValue({})
+
+                const result = await failOrderAndReopenBasket(mockAdyenContext, 'order123', {
+                    reopenBasket: false,
+                    onlyIfCreated: true
+                })
+
+                expect(mockUpdateOrderStatus).toHaveBeenCalledTimes(updates)
+                expect(getCustomerBaskets).not.toHaveBeenCalled()
+                expect(result).toBeNull()
+            }
+        )
+
         it('should clear the shipping address on the reopened basket when removeShippingAddress is true', async () => {
             const mockOrder = {
                 orderNo: 'order123',

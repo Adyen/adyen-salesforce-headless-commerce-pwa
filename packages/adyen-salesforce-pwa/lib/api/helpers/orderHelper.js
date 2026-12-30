@@ -100,12 +100,14 @@ export async function resolveReopenedBasket({
  * where the shopper's real cart must survive.
  * @param {boolean} [options.removeShippingAddress=false] - When true, the shipping address is
  * cleared on the reopened basket, resetting express checkout state.
+ * @param {boolean} [options.onlyIfCreated=false] - When true, an order that is no longer in the
+ * created status is left alone.
  * @returns {Promise<string|null>} The new basket ID, or null if it could not be resolved.
  * @throws {AdyenError} If the order is not found or does not belong to the customer.
  */
 export async function failOrderAndReopenBasket(adyenContext, orderNo, options = {}) {
     Logger.info('failOrderAndReopenBasket', 'start')
-    const {reopenBasket = true, removeShippingAddress = false} = options
+    const {reopenBasket = true, removeShippingAddress = false, onlyIfCreated = false} = options
     const {authorization, customerId, siteId} = adyenContext
     const shopperOrders = createShopperOrderClient(authorization, siteId)
 
@@ -119,6 +121,13 @@ export async function failOrderAndReopenBasket(adyenContext, orderNo, options = 
     }
     if (order?.customerInfo?.customerId !== customerId) {
         throw new AdyenError(ERROR_MESSAGE.INVALID_ORDER, 404)
+    }
+    if (!reopenBasket && onlyIfCreated && order.status !== ORDER.ORDER_STATUS_CREATED) {
+        Logger.info(
+            'failOrderAndReopenBasket',
+            `Order ${orderNo} is ${order.status}; skipping fail`
+        )
+        return null
     }
     if (reopenBasket) {
         if (order.status !== ORDER.ORDER_STATUS_CREATED) {

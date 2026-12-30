@@ -864,6 +864,85 @@ describe('paypal/expressConfig', () => {
             expect(props.navigate).toHaveBeenCalledWith('/checkout?error=true')
             expect(result).toEqual({cancelled: true})
         })
+
+        describe('refused payment', () => {
+            const createProps = (type) => ({
+                type,
+                token: 'test-token',
+                customerId: 'customer-123',
+                site: {id: 'RefArch'},
+                navigate: jest.fn(),
+                onPaymentCancel: type === 'pdp' ? jest.fn() : undefined,
+                getBasket: () => ({basketId: 'basket-456'})
+            })
+            let mockPaymentCancelExpress
+
+            beforeEach(() => {
+                mockPaymentCancelExpress = jest.fn().mockResolvedValue({})
+                PaymentCancelExpressService.mockImplementation(() => ({
+                    paymentCancelExpress: mockPaymentCancelExpress
+                }))
+            })
+
+            it('should cancel exactly once for the cart flow', async () => {
+                const props = createProps('cart')
+
+                await onErrorHandler(new Error('Refused'), {}, props)
+
+                expect(PaymentCancelExpressService).toHaveBeenCalledWith(
+                    'test-token',
+                    'customer-123',
+                    'basket-456',
+                    {id: 'RefArch'}
+                )
+                expect(mockPaymentCancelExpress).toHaveBeenCalledTimes(1)
+                expect(props.navigate).toHaveBeenCalledTimes(1)
+            })
+
+            it('should leave the cart of the shopper alone on PDP', async () => {
+                const props = createProps('pdp')
+
+                const result = await onErrorHandler(new Error('Refused'), {}, props)
+
+                expect(mockPaymentCancelExpress).not.toHaveBeenCalled()
+                expect(props.onPaymentCancel).toHaveBeenCalledTimes(1)
+                expect(props.navigate).not.toHaveBeenCalled()
+                expect(result).toEqual({cancelled: true})
+            })
+
+            it('should re-render the PDP button when the shopper has no cart', async () => {
+                // Without a cart the server has no basket left to cancel and answers 404
+                mockPaymentCancelExpress.mockRejectedValue(new Error('Invalid basket'))
+                const props = createProps('pdp')
+
+                const result = await onErrorHandler(new Error('Refused'), {}, props)
+
+                expect(props.onPaymentCancel).toHaveBeenCalledTimes(1)
+                expect(result).toEqual({cancelled: true})
+            })
+
+            it('should pass the refusal to onError and let a second PDP try succeed', async () => {
+                const refusal = new Error('Refused')
+                const props = {...createProps('pdp'), onError: [jest.fn()]}
+                const actions = {resolve: jest.fn(), reject: jest.fn()}
+                executeCallbacks.mockImplementation(
+                    jest.requireActual('../../utils/executeCallbacks').executeCallbacks
+                )
+                onAdditionalDetails.mockResolvedValue({
+                    paymentsDetailsResponse: {isSuccessful: true, merchantReference: 'order-2'}
+                })
+
+                await paypalExpressConfig(props).onError(refusal, {})
+                await paypalExpressConfig(props).onAdditionalDetails({}, {}, actions)
+
+                expect(props.onError[0].mock.calls[0][0]).toBe(refusal)
+                expect(props.onPaymentCancel).toHaveBeenCalledTimes(1)
+                expect(mockPaymentCancelExpress).not.toHaveBeenCalled()
+                expect(props.navigate).toHaveBeenCalledTimes(1)
+                expect(props.navigate).toHaveBeenCalledWith('/checkout/confirmation/order-2')
+                expect(actions.reject).not.toHaveBeenCalled()
+            })
+        })
     })
 
     describe('paypalExpressConfig enableReview', () => {
