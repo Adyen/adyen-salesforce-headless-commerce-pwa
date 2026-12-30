@@ -31,6 +31,30 @@ export function formatPayPalDeliveryAddress(paypalShippingAddress) {
 }
 
 /**
+ * Gets the recipient's name from the PayPal delivery address.
+ * PayPal returns the full name in one field, which Adyen Web passes on as `firstName`.
+ * The first word is used as the first name and the rest as the last name.
+ * @param {object} deliveryAddress - The delivery address from PayPal
+ * @param {object} profile - The shopper profile, based on the payer
+ * @returns {object|null} The recipient's name, or null when there is none or it is the payer's name
+ */
+function getPayPalRecipient(deliveryAddress, profile) {
+    const nameParts = [deliveryAddress?.firstName, deliveryAddress?.lastName]
+        .filter(Boolean)
+        .join(' ')
+        .split(/\s+/)
+        .filter(Boolean)
+    const fullName = nameParts.join(' ')
+
+    if (!fullName || fullName === `${profile.firstName} ${profile.lastName}`) {
+        return null
+    }
+
+    const [firstName, ...lastNameParts] = nameParts
+    return {firstName, lastName: lastNameParts.join(' '), fullName}
+}
+
+/**
  * Formats PayPal payer information combined with shipping and billing addresses for complete shopper details.
  * @param {object} payer - The payer object from PayPal's authorized event
  * @param {string} payer.email_address - The payer's email
@@ -45,6 +69,7 @@ export function formatPayPalDeliveryAddress(paypalShippingAddress) {
  * @returns {object} Complete shopper details for Salesforce Commerce Cloud basket services
  * @returns {object} return.deliveryAddress - The formatted delivery address
  * @returns {object} [return.billingAddress] - The formatted billing address (if provided)
+ * @returns {object} [return.recipient] - The recipient's name for the shipping address (if it is not the payer's name)
  * @returns {object} return.profile - The shopper profile information
  * @returns {string} return.profile.email - The shopper's email
  * @returns {string} return.profile.firstName - The shopper's first name
@@ -64,6 +89,11 @@ export function formatPayPalShopperDetails(payer, deliveryAddress, billingAddres
 
     if (billingAddress) {
         result.billingAddress = formatPayPalDeliveryAddress(billingAddress)
+    }
+
+    const recipient = getPayPalRecipient(deliveryAddress, result.profile)
+    if (recipient) {
+        result.recipient = recipient
     }
 
     return result

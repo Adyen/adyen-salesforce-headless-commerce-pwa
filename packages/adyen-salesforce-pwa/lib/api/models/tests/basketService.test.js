@@ -526,6 +526,47 @@ describe('BasketService', () => {
             })
             expect(mockRes.locals.adyen.basket).toEqual(mockUpdatedBasket)
         })
+
+        it.each([
+            [
+                'the recipient when there is one',
+                {firstName: 'Bert', lastName: 'Receiver', fullName: 'Bert Receiver'},
+                {firstName: 'Bert', lastName: 'Receiver', fullName: 'Bert Receiver'}
+            ],
+            [
+                'a recipient with a one-word name',
+                {firstName: 'Bert', lastName: '', fullName: 'Bert'},
+                {firstName: 'Bert', lastName: '', fullName: 'Bert'}
+            ],
+            [
+                'the payer when there is no recipient',
+                undefined,
+                {firstName: 'John', lastName: 'Doe', fullName: 'John Doe'}
+            ],
+            [
+                'the payer when the recipient has no name',
+                {},
+                {firstName: 'John', lastName: 'Doe', fullName: 'John Doe'}
+            ]
+        ])('should ship to %s and bill the payer', async (_, recipient, shippingName) => {
+            const payerName = {firstName: 'John', lastName: 'Doe', fullName: 'John Doe'}
+
+            await basketService.addShopperData({
+                deliveryAddress: {street: '1 Ship St'},
+                billingAddress: {street: '1 Bill St'},
+                profile: {firstName: 'John', lastName: 'Doe', email: 'j@example.com', phone: '123'},
+                recipient
+            })
+
+            const [[shipping]] = mockShopperBaskets.updateShippingAddressForShipment.mock.calls
+            const [[billing]] = mockShopperBaskets.updateBillingAddressForBasket.mock.calls
+            expect(shipping.body).toEqual(
+                expect.objectContaining({...shippingName, address1: '1 Ship St', phone: '123'})
+            )
+            expect(billing.body).toEqual(
+                expect.objectContaining({...payerName, address1: '1 Bill St', phone: '123'})
+            )
+        })
     })
 
     describe('removeAllPaymentInstruments', () => {

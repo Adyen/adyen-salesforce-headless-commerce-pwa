@@ -581,6 +581,35 @@ describe('addressHelper', () => {
             })
         })
 
+        it.each([
+            ['Bert Receiver', 'Bert', 'Receiver', 'Bert Receiver'],
+            ['Anna Maria Schmidt', 'Anna', 'Maria Schmidt', 'Anna Maria Schmidt'],
+            ['  Bert   Receiver ', 'Bert', 'Receiver', 'Bert Receiver'],
+            ['Bert', 'Bert', '', 'Bert'],
+            ['山田太郎', '山田太郎', '', '山田太郎']
+        ])('should return the recipient for "%s"', (name, firstName, lastName, fullName) => {
+            const payer = {name: {given_name: 'John', surname: 'Doe'}}
+            const address = {street: '1 Main St', firstName: name}
+
+            const result = formatPayPalShopperDetails(payer, address, {street: '1 Bill St'})
+
+            expect(result.recipient).toEqual({firstName, lastName, fullName})
+            expect(result.profile).toEqual(
+                expect.objectContaining({firstName: 'John', lastName: 'Doe'})
+            )
+        })
+
+        it.each([undefined, null, '', '   ', 'Anna Maria Doe'])(
+            'should not return a recipient for "%s" when the payer is Anna Maria Doe',
+            (firstName) => {
+                const payer = {name: {given_name: 'Anna Maria', surname: 'Doe'}}
+
+                const result = formatPayPalShopperDetails(payer, {street: '1 Main St', firstName})
+
+                expect(result).not.toHaveProperty('recipient')
+            }
+        )
+
         it('should handle both null payer and delivery address', () => {
             const result = formatPayPalShopperDetails(null, null)
 
