@@ -25,6 +25,9 @@ export class AdyenPaymentsService {
             if (errorData.newBasketId) {
                 err.newBasketId = errorData.newBasketId
             }
+            if (errorData.paymentRefused) {
+                err.paymentRefused = true
+            }
             throw err
         }
         return await res.json()

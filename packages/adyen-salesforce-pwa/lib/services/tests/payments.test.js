@@ -62,6 +62,18 @@ describe('AdyenPaymentsService', () => {
         expect(paymentResult).toEqual(mockResponse)
     })
 
+    it('should tell the caller when the payment was refused', async () => {
+        paymentsService.apiClient.post.mockResolvedValueOnce({
+            status: 400,
+            json: jest.fn().mockResolvedValue({errorMessage: 'refused', paymentRefused: true})
+        })
+
+        await expect(paymentsService.submitPayment(mockAdyenStateData)).rejects.toMatchObject({
+            message: 'refused',
+            paymentRefused: true
+        })
+    })
+
     it('should throw an error when submitPayment gets a status >= 300', async () => {
         const mockFetchPromise = Promise.resolve({
             status: 400,

@@ -118,6 +118,54 @@ describe('payments details controller', () => {
         expect(err.newBasketId).toBe('newBasket456')
     })
 
+    it.each([
+        ['a clear refusal', {resultCode: RESULT_CODES.REFUSED}, null, true],
+        ['an answer without a result code', {}, null, undefined],
+        [
+            'a refusal of an order that is already placed',
+            {resultCode: RESULT_CODES.REFUSED},
+            new AdyenError('order already placed', 409),
+            undefined
+        ]
+    ])(
+        'marks the payment as refused only when it is safe: %s',
+        async (_, response, failError, expected) => {
+            mockPaymentsDetails.mockResolvedValue(response)
+            if (failError) {
+                orderHelper.failOrderAndReopenBasket.mockRejectedValue(failError)
+            } else {
+                orderHelper.failOrderAndReopenBasket.mockResolvedValue(null)
+            }
+
+            await sendPaymentDetails(req, res, next)
+
+            expect(next.mock.calls[0][0].paymentRefused).toBe(expected)
+        }
+    )
+
+    it.each([
+        ['is refused', () => mockPaymentsDetails.mockResolvedValue({resultCode: 'Refused'})],
+        ['throws', () => mockPaymentsDetails.mockRejectedValue(new Error('Network timeout'))]
+    ])(
+        'does not reopen the basket of an order created from a temporary basket when details %s',
+        async (_, mockDetails) => {
+            mockDetails()
+            req.headers = {basketid: mockBasket.basketId}
+            res.locals.adyen.basket = {...mockBasket, temporaryBasket: true}
+            orderHelper.failOrderAndReopenBasket.mockResolvedValue(null)
+
+            await sendPaymentDetails(req, res, next)
+
+            expect(orderHelper.createOrderUsingOrderNo).toHaveBeenCalled()
+            expect(orderHelper.failOrderAndReopenBasket).toHaveBeenCalledWith(
+                res.locals.adyen,
+                '123',
+                {reopenBasket: false, removeShippingAddress: false}
+            )
+            expect(next.mock.calls[0][0].newBasketId).toBeUndefined()
+        }
+    )
+
     it('handles non-final payment details with an action', async () => {
         const mockAction = {type: 'redirect'}
         mockPaymentsDetails.mockResolvedValue({
@@ -307,6 +355,31 @@ describe('payments details controller', () => {
             const err = next.mock.calls[0][0]
             expect(err.newBasketId).toBe('newBasket789')
         })
+
+        it.each([
+            ['without an order number', undefined, 'order-456'],
+            ['with its own order number', '123', '123']
+        ])(
+            'reopens the basket when the context fell back to a temporary basket %s',
+            async (_, c_orderNo, failedOrderNo) => {
+                req.headers = {basketid: 'usedBasket'}
+                res.locals.adyen.basket = {...mockBasket, temporaryBasket: true, c_orderNo}
+                mockPaymentsDetails.mockResolvedValue({
+                    resultCode: RESULT_CODES.REFUSED,
+                    merchantReference: 'order-456'
+                })
+                orderHelper.failOrderAndReopenBasket.mockResolvedValue('newBasket789')
+
+                await sendPaymentDetails(req, res, next)
+
+                expect(orderHelper.failOrderAndReopenBasket).toHaveBeenCalledWith(
+                    res.locals.adyen,
+                    failedOrderNo,
+                    {reopenBasket: true, removeShippingAddress: false}
+                )
+                expect(next.mock.calls[0][0].newBasketId).toBe('newBasket789')
+            }
+        )
 
         it('falls back to getOpenOrderForShopper when paymentsDetails throws without merchantReference', async () => {
             res.locals.adyen.basket = {}

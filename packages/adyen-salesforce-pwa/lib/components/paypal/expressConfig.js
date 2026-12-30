@@ -424,7 +424,8 @@ export const onShippingOptionsChange = async (data, actions, component, props) =
 
 /**
  * Handles errors during PayPal Express checkout.
- * Cancels the express payment, cleans up the basket, removes shipping method and address,
+ * Cancels the express payment, cleans up the basket, removes shipping method and address
+ * (skipped on PDP, where the shopper's cart is not part of the payment),
  * and either calls onPaymentCancel (to re-render in place, e.g. on PDP) or falls back to
  * redirecting to the checkout page with an error flag.
  *
@@ -436,12 +437,20 @@ export const onShippingOptionsChange = async (data, actions, component, props) =
  * @param {string} props.customerId - Customer ID
  * @param {object} props.site - Site configuration
  * @param {Function} props.navigate - Navigation function
+ * @param {string} [props.type] - Express flow type ('cart' or 'pdp')
  * @param {Function} [props.onPaymentCancel] - Callback to signal cancellation and re-render
  * @returns {Promise<object>} Object indicating cancellation status
  */
 export const onErrorHandler = async (error, component, props) => {
+    // Only a clear refusal or a cancel by the shopper brings the PDP button back. After a lost answer
+    // the payment may have gone through, and a new try could charge the shopper twice.
+    if (props.type === 'pdp' && !error?.paymentRefused && error?.name !== 'CANCEL') {
+        return {cancelled: false, error: error?.message}
+    }
     try {
-        if (!error?.newBasketId) {
+        // The PDP flow pays with a temporary basket that is replaced on the next try, and once it is
+        // gone the cancel call would hit the shopper's real cart, so there is nothing to cancel.
+        if (!error?.newBasketId && props.type !== 'pdp') {
             const basket = props.getBasket()
             const paymentCancelExpressService = new PaymentCancelExpressService(
                 props.token,

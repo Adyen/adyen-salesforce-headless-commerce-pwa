@@ -60,6 +60,7 @@ jest.mock('../../helpers/paymentsHelper.js', () => {
                 merchantReference
             }
         }),
+        isPaymentRefused: (err) => FAILURE.has(err.cause?.resultCode),
         createPaymentRequestObject: jest.fn().mockResolvedValue({
             amount: {value: 1000, currency: 'USD'},
             paymentMethod: {type: 'scheme'},
@@ -434,6 +435,7 @@ describe('payments controller', () => {
             'sendPayments'
         )
         expect(next).toHaveBeenCalledWith(expect.any(AdyenError))
+        expect(next.mock.calls[0][0].paymentRefused).toBe(true)
     })
 
     it('throws when adyenContext is not set', async () => {

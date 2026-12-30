@@ -402,6 +402,7 @@ describe('orderHelper', () => {
         it('should fail the order without deleting or reopening baskets when reopenBasket is false', async () => {
             const mockOrder = {
                 orderNo: 'order123',
+                status: ORDER.ORDER_STATUS_CREATED,
                 customerInfo: {customerId: 'customer-abc'}
             }
             mockGetOrder.mockResolvedValue(mockOrder)
@@ -422,6 +423,27 @@ describe('orderHelper', () => {
             expect(getBasket).not.toHaveBeenCalled()
             expect(result).toBeNull()
         })
+
+        it.each(['new', 'open', 'completed', 'cancelled', 'failed'])(
+            'should reject a %s order without changing it when reopenBasket is false',
+            async (status) => {
+                mockGetOrder.mockResolvedValue({
+                    orderNo: 'order123',
+                    status,
+                    customerInfo: {customerId: 'customer-abc'}
+                })
+
+                await expect(
+                    failOrderAndReopenBasket(mockAdyenContext, 'order123', {reopenBasket: false})
+                ).rejects.toMatchObject({
+                    message: ERROR_MESSAGE.ORDER_ALREADY_PLACED,
+                    statusCode: 409
+                })
+
+                expect(mockUpdateOrderStatus).not.toHaveBeenCalled()
+                expect(getCustomerBaskets).not.toHaveBeenCalled()
+            }
+        )
 
         it('should clear the shipping address on the reopened basket when removeShippingAddress is true', async () => {
             const mockOrder = {

@@ -3,6 +3,7 @@ import {AdyenError} from '../models/AdyenError'
 import {ERROR_MESSAGE} from '../../utils/constants.mjs'
 import {
     createCheckoutResponse,
+    isPaymentRefused,
     revertCheckoutState,
     validateBasketPayments
 } from '../helpers/paymentsHelper.js'
@@ -26,7 +27,8 @@ import {createIdempotencyKey} from '../utils/paymentUtils'
  * temporary (PDP express) basket, in which case the shopper's real cart must not be reopened.
  * @param {boolean} [options.removeShippingAddress=false] - True for express flows, where the
  * shipping address must be cleared so the express button re-mounts on a clean basket.
- * @returns {Promise<string|null>} The new basket ID if the order was failed and basket reopened.
+ * @returns {Promise<{orderFailed: boolean, newBasketId: (string|null|undefined)}>} Whether the order
+ * was failed, and the new basket ID if its basket was reopened.
  */
 async function handlePaymentDetailsError(res, orderNo, options = {}) {
     const {isTemporaryBasket = false, removeShippingAddress = false} = options
@@ -34,7 +36,7 @@ async function handlePaymentDetailsError(res, orderNo, options = {}) {
         Logger.info('handlePaymentDetailsError', 'start')
         const adyenContext = res.locals.adyen
         if (!adyenContext) {
-            return null
+            return {orderFailed: false}
         }
         let resolvedOrderNo = orderNo
 
@@ -42,7 +44,7 @@ async function handlePaymentDetailsError(res, orderNo, options = {}) {
             const hasBasket = !!adyenContext?.basket?.basketId
             if (hasBasket) {
                 await revertCheckoutState(adyenContext, 'sendPaymentDetails')
-                return null
+                return {orderFailed: false}
             }
             const openOrder = await getOpenOrderForShopper(
                 adyenContext.authorization,
@@ -53,15 +55,16 @@ async function handlePaymentDetailsError(res, orderNo, options = {}) {
         }
 
         if (resolvedOrderNo) {
-            return await failOrderAndReopenBasket(adyenContext, resolvedOrderNo, {
+            const newBasketId = await failOrderAndReopenBasket(adyenContext, resolvedOrderNo, {
                 reopenBasket: !isTemporaryBasket,
                 removeShippingAddress
             })
+            return {orderFailed: true, newBasketId}
         }
     } catch (err) {
         Logger.error('handlePaymentDetailsError', err.stack)
     }
-    return null
+    return {orderFailed: false}
 }
 
 /**
@@ -76,7 +79,8 @@ async function handlePaymentDetailsError(res, orderNo, options = {}) {
  * @returns {Promise<void>}
  */
 async function sendPaymentDetails(req, res, next) {
-    const {data, orderNo: clientOrderNo, isTemporaryBasket = false} = req.body || {}
+    const {data, orderNo: clientOrderNo} = req.body || {}
+    let isTemporaryBasket = req.body?.isTemporaryBasket || false
     let preCreatedOrderNo = null
     try {
         Logger.info('sendPaymentDetails', 'start')
@@ -109,6 +113,11 @@ async function sendPaymentDetails(req, res, next) {
             await basketService.addPaymentInstrument(amount, paymentMethod)
             await createOrderUsingOrderNo(adyenContext)
             preCreatedOrderNo = basket?.c_orderNo
+            // The context may hold a fallback basket, so only trust the one this request names
+            if (basket.temporaryBasket && basket.basketId === req.headers?.basketid?.trim()) {
+                // PDP express: the shopper's real cart must survive if this order fails
+                isTemporaryBasket = true
+            }
             Logger.info('sendPaymentDetails', `created SFCC order: ${preCreatedOrderNo}`)
         }
 
@@ -171,13 +180,19 @@ async function sendPaymentDetails(req, res, next) {
         return next()
     } catch (err) {
         Logger.error('sendPaymentDetails', err.stack)
-        const newBasketId = await handlePaymentDetailsError(
+        const {orderFailed, newBasketId} = await handlePaymentDetailsError(
             res,
             preCreatedOrderNo || clientOrderNo,
-            {isTemporaryBasket, removeShippingAddress: !!clientOrderNo}
+            {
+                isTemporaryBasket,
+                removeShippingAddress: !!clientOrderNo
+            }
         )
         if (newBasketId) {
             err.newBasketId = newBasketId
+        }
+        if (orderFailed && isPaymentRefused(err)) {
+            err.paymentRefused = true
         }
         return next(err)
     }
