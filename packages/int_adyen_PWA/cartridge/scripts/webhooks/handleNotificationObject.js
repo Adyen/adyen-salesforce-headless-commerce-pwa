@@ -1,8 +1,11 @@
+const Order = require('dw/order/Order');
 const OrderMgr = require('dw/order/OrderMgr');
 // script includes
 const AdyenLogs = require('*/cartridge/scripts/logs/adyenCustomLogs');
 const {getCurrencyValueForApi} = require('*/cartridge/scripts/utils/orderHelper');
-const {createLogMessage} = require('*/cartridge/scripts/utils/notificationEventHelper');
+const {createLogMessage, isWebhookSuccessful} = require('*/cartridge/scripts/utils/notificationEventHelper');
+
+const PAYMENT_EVENTS = ['AUTHORISATION', 'CAPTURE', 'MANUAL_REVIEW_ACCEPT', 'ORDER_CLOSED'];
 
 /**
  * Extracts and processes the order ID from the custom object
@@ -147,6 +150,42 @@ function finalizeOrder(order, customObj) {
 }
 
 /**
+ * @param {Object} order - The order object
+ * @param {Object} customObj - The custom object
+ * @returns {{isValid: boolean, result: Object}} The validation status and result object
+ */
+function validateOrderCurrency(order, customObj) {
+    const validation = {isValid: true, result: {}};
+    if (
+        PAYMENT_EVENTS.includes(customObj.custom.eventCode) &&
+        isWebhookSuccessful(customObj) &&
+        customObj.custom.currency !== order.getTotalGrossPrice().currencyCode
+    ) {
+        // PIPELET_ERROR would make the job reopen the basket
+        validation.result.status = PIPELET_NEXT;
+        validation.isValid = false;
+    }
+    return validation;
+}
+
+/**
+ * @param {Object} order - The order object
+ * @param {Object} customObj - The custom object
+ */
+function handleInvalidCurrency(order, customObj) {
+    const message = `${customObj.custom.eventCode} currency ${customObj.custom.currency} does not match order currency ${order.getTotalGrossPrice().currencyCode}`;
+    AdyenLogs.error_log(`${message} for order ${order.orderNo}`);
+    order.trackOrderChange(message);
+
+    if (order.status.value === Order.ORDER_STATUS_CREATED) {
+        order.setConfirmationStatus(Order.CONFIRMATION_STATUS_NOTCONFIRMED);
+        order.setPaymentStatus(Order.PAYMENT_STATUS_NOTPAID);
+        order.setExportStatus(Order.EXPORT_STATUS_NOTEXPORTED);
+        OrderMgr.failOrder(order, false);
+    }
+}
+
+/**
  * Main handler function for processing custom objects
  * @param {Object} customObj - The custom object to process
  * @returns {Object} The result object with processing status
@@ -172,6 +211,14 @@ function handle(customObj) {
     const timingValidation = validateOrderTiming(order);
     if (!timingValidation.isValid) {
         Object.assign(result, timingValidation.result);
+        return result;
+    }
+
+    const currencyValidation = validateOrderCurrency(order, customObj);
+    if (!currencyValidation.isValid) {
+        handleInvalidCurrency(order, customObj);
+        finalizeOrder(order, customObj);
+        Object.assign(result, currencyValidation.result);
         return result;
     }
 
