@@ -91,10 +91,10 @@ describe('getCustomerShippingDetails function', () => {
             deliveryAddress: {
                 city: 'City',
                 country: 'US',
-                houseNumberOrName: 'Apt 2',
+                houseNumberOrName: '',
                 postalCode: '12345',
                 stateOrProvince: 'State',
-                street: '123 Main St'
+                street: '123 Main St Apt 2'
             },
             profile: {
                 firstName: 'John',
@@ -150,10 +150,10 @@ describe('getCustomerBillingDetails function', () => {
             billingAddress: {
                 city: 'City',
                 country: 'US',
-                houseNumberOrName: 'Apt 2',
+                houseNumberOrName: '',
                 postalCode: '12345',
                 stateOrProvince: 'State',
-                street: '123 Main St'
+                street: '123 Main St Apt 2'
             }
         }
         expect(getCustomerBillingDetails(billingContact)).toEqual(expectedBillingDetails)
@@ -177,6 +177,21 @@ describe('getCustomerBillingDetails function', () => {
             }
         }
         expect(getCustomerBillingDetails(billingContact)).toEqual(expectedBillingDetails)
+    })
+})
+
+describe('Apple Pay address lines', () => {
+    it.each([
+        [['123 Main St'], '123 Main St'],
+        [['123 Main St', 'Apt 2'], '123 Main St Apt 2'],
+        [['Acme Inc', '123 Main St', 'Apt 2'], 'Acme Inc 123 Main St Apt 2'],
+        [['', '123 Main St', ' '], '123 Main St'],
+        [['', ''], ''],
+        [[], undefined]
+    ])('sends %j as one street', (addressLines, street) => {
+        const expected = {street, houseNumberOrName: ''}
+        expect(getCustomerShippingDetails({addressLines}).deliveryAddress).toMatchObject(expected)
+        expect(getCustomerBillingDetails({addressLines}).billingAddress).toMatchObject(expected)
     })
 })
 
